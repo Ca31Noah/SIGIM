@@ -8,7 +8,11 @@ import {
   Max,
   Min,
 } from 'class-validator'
-import { IncidentStatus, Priority } from '@prisma/client'
+import {
+  IncidentStatus,
+  Priority,
+  PriorityValidationStatus,
+} from '@prisma/client'
 
 export class IncidentQueryDto {
   @IsOptional()
@@ -22,6 +26,10 @@ export class IncidentQueryDto {
   @IsOptional()
   @IsEnum(Priority)
   priority?: Priority
+
+  @IsOptional()
+  @IsEnum(PriorityValidationStatus)
+  validationStatus?: PriorityValidationStatus
 
   @IsOptional()
   @IsUUID()

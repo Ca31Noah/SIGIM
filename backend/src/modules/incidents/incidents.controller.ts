@@ -90,6 +90,13 @@ export class IncidentsController {
     return { data: await this.incidentsService.changeStatus(id, dto, actor) }
   }
 
+  @Post(':id/assess-priority')
+  @RequirePermissions('incidents:validate-priority')
+  @ApiOperation({ summary: 'Recalcular la prioridad sugerida (solo si está pendiente)' })
+  async assessPriority(@Param('id') id: string, @CurrentUser() actor: AuthUser) {
+    return { data: await this.incidentsService.assessPriority(id, actor) }
+  }
+
   @Patch(':id/priority')
   @RequirePermissions('incidents:validate-priority')
   @ApiOperation({ summary: 'Aprobar o modificar la prioridad sugerida' })

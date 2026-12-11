@@ -7,6 +7,8 @@ import {
 } from '../../common/utils/code-generator.js'
 import { UPLOADS_ROOT } from '../../common/storage/evidence-storage.js'
 import type { CreateCitizenReportDto } from './dto/create-citizen-report.dto.js'
+import { IncidentPriorityService } from '../priority/incident-priority.service.js'
+import { NotificationsService } from '../notifications/notifications.service.js'
 
 interface UploadedEvidence {
   path: string
@@ -17,7 +19,11 @@ interface UploadedEvidence {
 
 @Injectable()
 export class CitizenReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly priorityEngine: IncidentPriorityService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   private async isAnonymousAllowed(): Promise<boolean> {
     const setting = await this.prisma.systemSetting.findUnique({
@@ -55,7 +61,17 @@ export class CitizenReportsService {
 
     const trackingCode = await this.generateTrackingCode()
 
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.priorityEngine.assess({
+      categoryName: category.name,
+      title: dto.title,
+      description: dto.description,
+      problemType: dto.problemType,
+      perceivedUrgency: dto.perceivedUrgency,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+    })
+
+    const result = await this.prisma.$transaction(async (tx) => {
       const report = await tx.incidentReport.create({
         data: {
           trackingCode,
@@ -68,6 +84,8 @@ export class CitizenReportsService {
           address: dto.address,
           perceivedUrgency: dto.perceivedUrgency ?? 1,
           isAnonymous,
+          preliminaryScore: outcome.score,
+          preliminaryPriority: outcome.suggestedPriority,
           reporterName: isAnonymous ? null : dto.reporterName,
           reporterEmail: isAnonymous ? null : dto.reporterEmail?.toLowerCase(),
           reporterPhone: isAnonymous ? null : dto.reporterPhone,
@@ -92,6 +110,8 @@ export class CitizenReportsService {
         where: { id: report.id },
         data: { incidentId: incident.id },
       })
+
+      await this.priorityEngine.persist(tx, incident.id, outcome)
 
       if (files.length > 0) {
         await tx.incidentEvidence.createMany({
@@ -119,10 +139,35 @@ export class CitizenReportsService {
       return {
         trackingCode,
         incidentCode: incident.code,
+        incidentId: incident.id,
         createdAt: report.createdAt,
         status: 'RECIBIDO',
+        preliminaryPriority: outcome.suggestedPriority,
+        emergencyWarning: outcome.emergencyWarning,
       }
     })
+
+    await this.notifications.notifyRoles(['ADMIN', 'SUPERVISOR'], {
+      type: 'NUEVO_REPORTE_CIUDADANO',
+      title: 'Nuevo reporte ciudadano',
+      message: `Se recibió el reporte ${result.trackingCode} (${result.incidentCode}) y requiere revisión.`,
+      incidentId: result.incidentId,
+    })
+    if (outcome.suggestedPriority === 'P1') {
+      await this.notifications.notifyRoles(['ADMIN', 'SUPERVISOR'], {
+        type: 'INCIDENCIA_CRITICA',
+        title: 'Reporte ciudadano crítico',
+        message: `El reporte ${result.trackingCode} fue clasificado como P1 - CRÍTICA${
+          outcome.specialRuleTriggered
+            ? ` (${outcome.specialRuleTriggered})`
+            : ''
+        }. Requiere atención prioritaria.`,
+        incidentId: result.incidentId,
+      })
+    }
+
+    const { incidentId: _internalId, ...publicResult } = result
+    return publicResult
   }
 
   private verifyContact(

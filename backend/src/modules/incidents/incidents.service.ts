@@ -16,6 +16,11 @@ import type { IncidentQueryDto } from './dto/incident-query.dto.js'
 import type { ChangeStatusDto } from './dto/change-status.dto.js'
 import type { ValidatePriorityDto } from './dto/validate-priority.dto.js'
 import type { AssignIncidentDto } from './dto/assign-incident.dto.js'
+import {
+  IncidentPriorityService,
+  type PriorityOutcome,
+} from '../priority/incident-priority.service.js'
+import { NotificationsService } from '../notifications/notifications.service.js'
 
 const userBrief = {
   select: { id: true, fullName: true, email: true },
@@ -29,7 +34,11 @@ function endOfDay(value: string): Date {
 
 @Injectable()
 export class IncidentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly priorityEngine: IncidentPriorityService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async findAll(query: IncidentQueryDto) {
     const and: Prisma.IncidentWhereInput[] = []
@@ -54,6 +63,9 @@ export class IncidentsService {
     const where: Prisma.IncidentWhereInput = {
       AND: and,
       ...(query.status ? { status: query.status } : {}),
+      ...(query.validationStatus
+        ? { priorityValidationStatus: query.validationStatus }
+        : {}),
       ...(query.categoryId ? { categoryId: query.categoryId } : {}),
       ...(query.departmentId ? { departmentId: query.departmentId } : {}),
       ...(query.from || query.to
@@ -173,9 +185,17 @@ export class IncidentsService {
       throw new BadRequestException('La categoría no existe o está inactiva')
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.priorityEngine.assess({
+      categoryName: category.name,
+      title: dto.title,
+      description: dto.description,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+    })
+
+    const incident = await this.prisma.$transaction(async (tx) => {
       const code = await generateIncidentCode(tx)
-      const incident = await tx.incident.create({
+      const created = await tx.incident.create({
         data: {
           code,
           title: dto.title,
@@ -188,21 +208,25 @@ export class IncidentsService {
           registeredById: actor.id,
         },
       })
+      await this.priorityEngine.persist(tx, created.id, outcome)
       await tx.incidentHistory.create({
         data: {
-          incidentId: incident.id,
+          incidentId: created.id,
           actorId: actor.id,
           action: 'CREAR',
           changes: { code, title: dto.title },
         },
       })
-      return incident
+      return created
     })
+
+    await this.notifyPriority(incident.id, incident.code, outcome)
+    return incident
   }
 
   async update(id: string, dto: UpdateIncidentDto, actor: AuthUser) {
     const current = await this.prisma.incident.findUnique({ where: { id } })
-    if (!current) throw new NotFoundException('Incident not found')
+    if (!current) throw new NotFoundException('Incidencia no encontrada')
     if (dto.categoryId) {
       const category = await this.prisma.category.findUnique({
         where: { id: dto.categoryId },
@@ -210,8 +234,8 @@ export class IncidentsService {
       if (!category) throw new BadRequestException('La categoría no existe')
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.incident.update({ where: { id }, data: dto })
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.incident.update({ where: { id }, data: dto })
       await tx.incidentHistory.create({
         data: {
           incidentId: id,
@@ -220,7 +244,83 @@ export class IncidentsService {
           changes: { ...dto },
         },
       })
-      return updated
+      return result
+    })
+
+    if (updated.priorityValidationStatus === 'PENDIENTE') {
+      return this.reassess(id, actor, false)
+    }
+    return updated
+  }
+
+  async assessPriority(id: string, actor: AuthUser) {
+    const incident = await this.prisma.incident.findUnique({ where: { id } })
+    if (!incident) throw new NotFoundException('Incidencia no encontrada')
+    if (incident.priorityValidationStatus !== 'PENDIENTE') {
+      throw new BadRequestException(
+        'La prioridad ya fue validada por un supervisor y no puede recalcularse',
+      )
+    }
+    return this.reassess(id, actor, true)
+  }
+
+  private async reassess(id: string, actor: AuthUser, notify: boolean) {
+    const incident = await this.prisma.incident.findUniqueOrThrow({
+      where: { id },
+      include: { category: true },
+    })
+    const outcome = await this.priorityEngine.assess({
+      categoryName: incident.category.name,
+      title: incident.title,
+      description: incident.description,
+      latitude: Number(incident.latitude),
+      longitude: Number(incident.longitude),
+    })
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await this.priorityEngine.persist(tx, id, outcome)
+      await tx.incidentHistory.create({
+        data: {
+          incidentId: id,
+          actorId: actor.id,
+          action: 'EVALUACION_PRIORIDAD',
+          changes: {
+            score: outcome.score,
+            suggestedPriority: outcome.suggestedPriority,
+            specialRuleTriggered: outcome.specialRuleTriggered,
+          },
+        },
+      })
+      return tx.incident.findUniqueOrThrow({ where: { id } })
+    })
+
+    if (notify) await this.notifyPriority(id, incident.code, outcome)
+    return updated
+  }
+
+  private async notifyPriority(
+    incidentId: string,
+    code: string,
+    outcome: PriorityOutcome,
+  ) {
+    if (outcome.suggestedPriority === 'P1') {
+      await this.notifications.notifyRoles(['ADMIN', 'SUPERVISOR'], {
+        type: 'INCIDENCIA_CRITICA',
+        title: 'Incidencia crítica registrada',
+        message: `La incidencia ${code} fue clasificada como P1 - CRÍTICA${
+          outcome.specialRuleTriggered
+            ? ` (${outcome.specialRuleTriggered})`
+            : ''
+        }. Requiere revisión prioritaria.`,
+        incidentId,
+      })
+      return
+    }
+    await this.notifications.notifyRoles(['ADMIN', 'SUPERVISOR'], {
+      type: 'PENDIENTE_VALIDACION',
+      title: 'Prioridad pendiente de validación',
+      message: `La incidencia ${code} (${outcome.suggestedPriority}) espera validación de un supervisor.`,
+      incidentId,
     })
   }
 

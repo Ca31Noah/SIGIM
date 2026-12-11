@@ -101,6 +101,64 @@ const settings: Array<{ key: string; value: object; description: string }> = [
     description: 'Permite reportes ciudadanos anónimos.',
   },
   {
+    key: 'priority_category_profiles',
+    value: {
+      'Alumbrado público': { riskToPeople: 55, communityImpact: 60, severity: 45 },
+      'Vías y calzadas': { riskToPeople: 50, communityImpact: 65, severity: 50 },
+      'Aseo y residuos': { riskToPeople: 30, communityImpact: 45, severity: 30 },
+      'Parques y áreas verdes': { riskToPeople: 35, communityImpact: 40, severity: 35 },
+      'Agua potable': { riskToPeople: 55, communityImpact: 70, severity: 55 },
+      Alcantarillado: { riskToPeople: 65, communityImpact: 65, severity: 60 },
+      'Señalización vial': { riskToPeople: 55, communityImpact: 55, severity: 45 },
+      Infraestructura: { riskToPeople: 70, communityImpact: 60, severity: 65 },
+      'Espacios públicos': { riskToPeople: 30, communityImpact: 40, severity: 30 },
+      Otros: { riskToPeople: 25, communityImpact: 30, severity: 25 },
+    },
+    description:
+      'Perfiles base por categoría para el motor de prioridades (riesgo, impacto, gravedad).',
+  },
+  {
+    key: 'priority_special_rules',
+    value: [
+      {
+        id: 'cables-caidos',
+        label: 'Cables eléctricos caídos',
+        keywords: ['cable', 'eléctric', 'electric', 'poste caído', 'chispa'],
+        warning:
+          'Podría existir riesgo eléctrico. Aléjese del lugar y contacte a los servicios de emergencia (911).',
+      },
+      {
+        id: 'colapso-estructural',
+        label: 'Riesgo de colapso estructural',
+        keywords: ['colapso', 'derrumbe', 'estructural', 'grieta', 'hundimiento'],
+        warning:
+          'Podría existir riesgo de colapso. Evite la zona y contacte a los servicios de emergencia (911) si hay personas en peligro.',
+      },
+      {
+        id: 'inundacion',
+        label: 'Inundación que amenaza viviendas',
+        keywords: ['inundación', 'inundacion', 'desbord', 'anegad'],
+        warning:
+          'Si hay riesgo para las personas o viviendas, contacte a los servicios de emergencia (911).',
+      },
+      {
+        id: 'alcantarilla-abierta',
+        label: 'Alcantarilla abierta en zona transitada',
+        keywords: ['alcantarilla abierta', 'tapa de alcantarilla', 'sumidero sin tapa'],
+        warning:
+          'Riesgo de caída. Manténgase alejado del hueco y, si alguien está en peligro, llame al 911.',
+      },
+    ],
+    description:
+      'Reglas especiales de escalamiento del motor de prioridades (palabras clave y advertencia).',
+  },
+  {
+    key: 'priority_urban_center',
+    value: { latitude: -0.4625, longitude: -76.987, radiusKm: 3 },
+    description:
+      'Centro urbano de referencia para el factor de ubicación/exposición del motor de prioridades.',
+  },
+  {
     key: 'institution',
     value: {
       name: 'GAD Municipal Francisco de Orellana',
