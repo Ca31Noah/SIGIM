@@ -5,6 +5,7 @@ import type {
   IncidentListParams,
   IncidentListResponse,
   IncidentStatus,
+  MapMarker,
   Priority,
 } from '../types'
 
@@ -40,6 +41,22 @@ export async function fetchIncident(
   const response = await apiClient.get<ApiEnvelope<IncidentDetail>>(
     `/incidents/${id}`,
     { signal },
+  )
+  return response.data.data
+}
+
+export async function fetchIncidentMapMarkers(
+  params: IncidentListParams,
+  signal?: AbortSignal,
+): Promise<MapMarker[]> {
+  const query = Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) => value !== undefined && value !== '',
+    ),
+  )
+  const response = await apiClient.get<ApiEnvelope<MapMarker[]>>(
+    '/incidents/map',
+    { params: query, signal },
   )
   return response.data.data
 }

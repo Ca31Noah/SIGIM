@@ -161,20 +161,31 @@ export function TrackReportPage() {
           </dl>
           <div>
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-              <Landmark className="h-3.5 w-3.5 text-brand-600" /> Actualizaciones públicas
+              <Landmark className="h-3.5 w-3.5 text-brand-600" /> Historial de seguimiento
             </h3>
-            {report.updates.length === 0 ? (
+            {report.timeline.length === 0 ? (
               <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400">
-                <MapPinOff className="h-3 w-3" /> Aún no hay actualizaciones públicas
-                para este reporte.
+                <MapPinOff className="h-3 w-3" /> Aún no hay novedades públicas para
+                este reporte.
               </p>
             ) : (
               <ul className="mt-2 space-y-2">
-                {report.updates.map((item, index) => (
+                {report.timeline.map((item, index) => (
                   <li key={index} className="flex gap-2 text-xs">
-                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
+                    <span
+                      className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                        item.type === 'ESTADO' ? 'bg-emerald-500' : 'bg-brand-500'
+                      }`}
+                    />
                     <div>
-                      <p className="text-slate-600">{item.message}</p>
+                      <p className="text-slate-600">
+                        {item.type === 'ESTADO'
+                          ? `Estado actualizado: ${
+                              statusMeta[item.status as IncidentStatus]?.label ??
+                              item.status
+                            }`
+                          : item.message}
+                      </p>
                       <p className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400">
                         <CalendarClock className="h-3 w-3" />
                         {formatDateTime(item.createdAt)}

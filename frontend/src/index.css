@@ -47,3 +47,17 @@
     scrollbar-color: rgb(148 163 184 / 0.5) transparent;
   }
 }
+
+/* Cluster count label on the incidents map */
+.cluster-count {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cluster-count::before {
+  display: none;
+}

@@ -1,7 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import { Bell, ChevronDown, LogOut, Menu } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  Bell,
+  CheckCheck,
+  ChevronDown,
+  CircleCheck,
+  ClipboardCheck,
+  ClipboardList,
+  LogOut,
+  Menu,
+  RefreshCw,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react'
+import { formatDistanceToNow } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../contexts/auth-context'
+import {
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../../services/notifications.service'
+import type { AppNotification, NotificationType } from '../../types'
 
 interface TopbarProps {
   onOpenMenu: () => void
@@ -16,11 +39,47 @@ function initials(fullName: string): string {
     .join('')
 }
 
+function relativeTime(iso: string): string {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : formatDistanceToNow(date, { addSuffix: true, locale: es })
+}
+
+const notificationIcon: Record<NotificationType, LucideIcon> = {
+  NUEVO_REPORTE_CIUDADANO: ClipboardList,
+  INCIDENCIA_CRITICA: AlertTriangle,
+  PENDIENTE_VALIDACION: ClipboardCheck,
+  PRIORIDAD_MODIFICADA: RefreshCw,
+  NUEVA_ASIGNACION: UserPlus,
+  CAMBIO_ESTADO: ArrowRightLeft,
+  INCIDENCIA_ATENDIDA: CircleCheck,
+}
+
 export function Topbar({ onOpenMenu }: TopbarProps) {
   const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [profileOpen, setProfileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const result = await fetchNotifications({ pageSize: 8 })
+      setNotifications(result.data)
+      setUnreadCount(result.meta.unreadCount)
+    } catch {
+      // La campana es auxiliar: un fallo de red no debe romper la sesión.
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadNotifications()
+    const timer = setInterval(() => void loadNotifications(), 60_000)
+    return () => clearInterval(timer)
+  }, [loadNotifications])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -35,6 +94,41 @@ export function Topbar({ onOpenMenu }: TopbarProps) {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  async function openNotification(notification: AppNotification) {
+    if (!notification.readAt) {
+      try {
+        await markNotificationRead(notification.id)
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id
+              ? { ...item, readAt: new Date().toISOString() }
+              : item,
+          ),
+        )
+        setUnreadCount((count) => Math.max(0, count - 1))
+      } catch {
+        // Se mantiene la notificación como no leída si el servidor falla.
+      }
+    }
+    setNotificationsOpen(false)
+    if (notification.incidentId) {
+      navigate(`/admin/incidencias/${notification.incidentId}`)
+    }
+  }
+
+  async function markAllRead() {
+    try {
+      await markAllNotificationsRead()
+      const now = new Date().toISOString()
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, readAt: item.readAt ?? now })),
+      )
+      setUnreadCount(0)
+    } catch {
+      // Silencioso: el usuario puede reintentar.
+    }
+  }
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
@@ -63,23 +157,98 @@ export function Topbar({ onOpenMenu }: TopbarProps) {
               notificationsOpen && 'bg-slate-100 text-slate-800',
             )}
             onClick={() => {
+              if (!notificationsOpen) void loadNotifications()
               setNotificationsOpen((open) => !open)
               setProfileOpen(false)
             }}
-            aria-label="Notificaciones"
+            aria-label={`Notificaciones${unreadCount > 0 ? ` (${unreadCount} sin leer)` : ''}`}
           >
             <Bell className="h-[18px] w-[18px]" />
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-white bg-red-500" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-red-500 px-0.5 text-[9px] font-bold leading-none text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
-              <p className="text-sm font-semibold text-slate-800">
-                Notificaciones
-              </p>
-              <p className="mt-2 text-xs leading-5 text-slate-500">
-                El centro de notificaciones se habilitará con el módulo de
-                notificaciones (Fase 5). No hay notificaciones por mostrar.
-              </p>
+            <div className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
+                <p className="text-sm font-semibold text-slate-800">
+                  Notificaciones
+                  {unreadCount > 0 && (
+                    <span className="ml-1.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                      {unreadCount}
+                    </span>
+                  )}
+                </p>
+                <button
+                  className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-40"
+                  onClick={() => void markAllRead()}
+                  disabled={unreadCount === 0}
+                >
+                  <CheckCheck className="h-3.5 w-3.5" /> Marcar todas
+                </button>
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-xs text-slate-400">
+                    No hay notificaciones por ahora.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-slate-100">
+                    {notifications.map((notification) => {
+                      const Icon = notificationIcon[notification.type]
+                      return (
+                        <li key={notification.id}>
+                          <button
+                            className={cn(
+                              'flex w-full gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-slate-50',
+                              !notification.readAt && 'bg-brand-50/40',
+                            )}
+                            onClick={() => void openNotification(notification)}
+                          >
+                            <span
+                              className={cn(
+                                'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
+                                notification.type === 'INCIDENCIA_CRITICA'
+                                  ? 'bg-red-100 text-red-600'
+                                  : notification.type === 'INCIDENCIA_ATENDIDA'
+                                    ? 'bg-emerald-100 text-emerald-600'
+                                    : 'bg-brand-100 text-brand-700',
+                              )}
+                            >
+                              <Icon className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-1.5">
+                                <span
+                                  className={cn(
+                                    'truncate text-xs',
+                                    notification.readAt
+                                      ? 'font-medium text-slate-600'
+                                      : 'font-semibold text-slate-800',
+                                  )}
+                                >
+                                  {notification.title}
+                                </span>
+                                {!notification.readAt && (
+                                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
+                                )}
+                              </span>
+                              <span className="mt-0.5 line-clamp-2 block text-[11px] leading-4 text-slate-500">
+                                {notification.message}
+                              </span>
+                              <span className="mt-0.5 block text-[10px] text-slate-400">
+                                {relativeTime(notification.createdAt)}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
             </div>
           )}
         </div>

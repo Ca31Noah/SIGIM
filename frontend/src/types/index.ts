@@ -222,3 +222,49 @@ export interface IncidentListParams {
   page?: number
   pageSize?: number
 }
+
+// ── Fase 5 · Mapas, notificaciones y seguimiento ────────────────────────
+
+export interface MapMarker {
+  id: string
+  code: string
+  title: string
+  status: IncidentStatus
+  suggestedPriority: Priority | null
+  validatedPriority: Priority | null
+  address: string | null
+  latitude: number
+  longitude: number
+  createdAt: string
+  category: { name: string; color: string }
+  department: { name: string } | null
+}
+
+export type NotificationType =
+  | 'NUEVO_REPORTE_CIUDADANO'
+  | 'INCIDENCIA_CRITICA'
+  | 'PENDIENTE_VALIDACION'
+  | 'PRIORIDAD_MODIFICADA'
+  | 'NUEVA_ASIGNACION'
+  | 'CAMBIO_ESTADO'
+  | 'INCIDENCIA_ATENDIDA'
+
+export interface AppNotification {
+  id: string
+  type: NotificationType
+  title: string
+  message: string
+  incidentId: string | null
+  readAt: string | null
+  createdAt: string
+}
+
+export interface NotificationListResponse {
+  data: AppNotification[]
+  meta: {
+    total: number
+    unreadCount: number
+    page: number
+    pageSize: number
+  }
+}

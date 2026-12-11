@@ -20,6 +20,12 @@ export interface TrackedReport {
   validatedPriority: Priority | null
   department: string | null
   updates: Array<{ message: string; createdAt: string }>
+  timeline: Array<{
+    type: 'ESTADO' | 'ACTUALIZACION'
+    status: string | null
+    message: string | null
+    createdAt: string
+  }>
   lastUpdatedAt: string
 }
 
