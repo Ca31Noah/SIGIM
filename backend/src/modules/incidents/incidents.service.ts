@@ -41,42 +41,7 @@ export class IncidentsService {
   ) {}
 
   async findAll(query: IncidentQueryDto) {
-    const and: Prisma.IncidentWhereInput[] = []
-    if (query.search) {
-      and.push({
-        OR: [
-          { title: { contains: query.search, mode: 'insensitive' } },
-          { code: { contains: query.search, mode: 'insensitive' } },
-          { description: { contains: query.search, mode: 'insensitive' } },
-        ],
-      })
-    }
-    if (query.priority) {
-      and.push({
-        OR: [
-          { validatedPriority: query.priority },
-          { validatedPriority: null, suggestedPriority: query.priority },
-        ],
-      })
-    }
-
-    const where: Prisma.IncidentWhereInput = {
-      AND: and,
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.validationStatus
-        ? { priorityValidationStatus: query.validationStatus }
-        : {}),
-      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-      ...(query.departmentId ? { departmentId: query.departmentId } : {}),
-      ...(query.from || query.to
-        ? {
-            createdAt: {
-              ...(query.from ? { gte: new Date(query.from) } : {}),
-              ...(query.to ? { lte: endOfDay(query.to) } : {}),
-            },
-          }
-        : {}),
-    }
+    const where = this.buildWhere(query)
 
     const page = query.page ?? 1
     const pageSize = query.pageSize ?? 10
@@ -123,6 +88,73 @@ export class IncidentsService {
         totalPages: Math.max(1, Math.ceil(total / pageSize)),
       },
     }
+  }
+
+  private buildWhere(query: IncidentQueryDto): Prisma.IncidentWhereInput {
+    const and: Prisma.IncidentWhereInput[] = []
+    if (query.search) {
+      and.push({
+        OR: [
+          { title: { contains: query.search, mode: 'insensitive' } },
+          { code: { contains: query.search, mode: 'insensitive' } },
+          { description: { contains: query.search, mode: 'insensitive' } },
+        ],
+      })
+    }
+    if (query.priority) {
+      and.push({
+        OR: [
+          { validatedPriority: query.priority },
+          { validatedPriority: null, suggestedPriority: query.priority },
+        ],
+      })
+    }
+
+    return {
+      AND: and,
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.validationStatus
+        ? { priorityValidationStatus: query.validationStatus }
+        : {}),
+      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+      ...(query.departmentId ? { departmentId: query.departmentId } : {}),
+      ...(query.from || query.to
+        ? {
+            createdAt: {
+              ...(query.from ? { gte: new Date(query.from) } : {}),
+              ...(query.to ? { lte: endOfDay(query.to) } : {}),
+            },
+          }
+        : {}),
+    }
+  }
+
+  /** Lightweight marker feed for the geographic map (bounded, no pagination). */
+  async findMapMarkers(query: IncidentQueryDto) {
+    const items = await this.prisma.incident.findMany({
+      where: this.buildWhere(query),
+      orderBy: { createdAt: 'desc' },
+      take: 2000,
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        status: true,
+        suggestedPriority: true,
+        validatedPriority: true,
+        address: true,
+        latitude: true,
+        longitude: true,
+        createdAt: true,
+        category: { select: { name: true, color: true } },
+        department: { select: { name: true } },
+      },
+    })
+    return items.map((item) => ({
+      ...item,
+      latitude: Number(item.latitude),
+      longitude: Number(item.longitude),
+    }))
   }
 
   async findOne(id: string) {
@@ -333,7 +365,7 @@ export class IncidentsService {
       )
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.incident.update({
         where: { id },
         data: {
@@ -364,6 +396,33 @@ export class IncidentsService {
       })
       return updated
     })
+
+    const assigneeId = incident.assigneeId
+    const exclude = assigneeId ? [assigneeId] : []
+    const statusPayload = {
+      type:
+        dto.status === 'ATENDIDA'
+          ? ('INCIDENCIA_ATENDIDA' as const)
+          : ('CAMBIO_ESTADO' as const),
+      title: dto.status === 'ATENDIDA' ? 'Incidencia atendida' : 'Cambio de estado',
+      message: `La incidencia ${incident.code} cambió a ${dto.status}.`,
+      incidentId: id,
+    }
+    if (assigneeId) {
+      await this.notifications.notifyUsers([assigneeId], statusPayload)
+    }
+    await this.notifications.notifyRoles(
+      ['ADMIN', 'SUPERVISOR'],
+      {
+        ...statusPayload,
+        message: `${statusPayload.message.replace(/\.$/, '')}${
+          dto.observation ? `: ${dto.observation}` : '.'
+        }`,
+      },
+      exclude,
+    )
+
+    return result
   }
 
   async validatePriority(
@@ -389,7 +448,7 @@ export class IncidentsService {
       ? dto.priority!
       : incident.suggestedPriority
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.incident.update({
         where: { id },
         data: {
@@ -415,6 +474,28 @@ export class IncidentsService {
       })
       return updated
     })
+
+    const priorityPayload = {
+      type: 'PRIORIDAD_MODIFICADA' as const,
+      title: isModify ? 'Prioridad modificada' : 'Prioridad aprobada',
+      message: `La incidencia ${incident.code}: prioridad ${
+        isModify ? 'modificada' : 'aprobada'
+      } a ${validatedPriority}.`,
+      incidentId: id,
+    }
+    if (incident.assigneeId) {
+      await this.notifications.notifyUsers(
+        [incident.assigneeId],
+        priorityPayload,
+      )
+    }
+    await this.notifications.notifyRoles(
+      ['ADMIN', 'SUPERVISOR'],
+      priorityPayload,
+      incident.assigneeId ? [incident.assigneeId] : [],
+    )
+
+    return result
   }
 
   async assign(id: string, dto: AssignIncidentDto, actor: AuthUser) {
@@ -443,7 +524,7 @@ export class IncidentsService {
       assigneeName = assignee.fullName
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const createdAssignment = await this.prisma.$transaction(async (tx) => {
       await tx.incidentAssignment.updateMany({
         where: { incidentId: id, active: true },
         data: { active: false },
@@ -479,6 +560,33 @@ export class IncidentsService {
       })
       return assignment
     })
+
+    const departmentUsers = await this.prisma.user.findMany({
+      where: { departmentId: dto.departmentId, active: true },
+      select: { id: true },
+    })
+    const assignmentPayload = {
+      type: 'NUEVA_ASIGNACION' as const,
+      title: 'Nueva asignación',
+      message: `La incidencia ${incident.code} fue asignada a ${department.name}${
+        assigneeName ? ` (${assigneeName})` : ''
+      }.`,
+      incidentId: id,
+    }
+    const recipients = [
+      ...(dto.assigneeId ? [dto.assigneeId] : []),
+      ...departmentUsers.map((user) => user.id),
+    ]
+    if (recipients.length === 0) {
+      await this.notifications.notifyRoles(
+        ['ADMIN', 'SUPERVISOR'],
+        assignmentPayload,
+      )
+    } else {
+      await this.notifications.notifyUsers(recipients, assignmentPayload)
+    }
+
+    return createdAssignment
   }
 
   async getEvidenceFile(incidentId: string, evidenceId: string) {

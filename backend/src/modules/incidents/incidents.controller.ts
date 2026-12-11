@@ -36,6 +36,15 @@ export class IncidentsController {
     return this.incidentsService.findAll(query)
   }
 
+  @Get('map')
+  @RequirePermissions('incidents:read')
+  @ApiOperation({
+    summary: 'Marcadores geográficos para el mapa general (mismos filtros)',
+  })
+  async map(@Query() query: IncidentQueryDto) {
+    return { data: await this.incidentsService.findMapMarkers(query) }
+  }
+
   @Get(':id')
   @RequirePermissions('incidents:read')
   @ApiOperation({ summary: 'Detalle completo con historial y asignaciones' })

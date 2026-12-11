@@ -203,6 +203,10 @@ export class CitizenReportsService {
               orderBy: { createdAt: 'asc' },
               select: { message: true, createdAt: true },
             },
+            statusHistory: {
+              orderBy: { changedAt: 'asc' },
+              select: { toStatus: true, changedAt: true },
+            },
           },
         },
       },
@@ -215,6 +219,22 @@ export class CitizenReportsService {
       throw notFound
     }
 
+    const updates = report.incident?.publicUpdates ?? []
+    const timeline = [
+      ...(report.incident?.statusHistory ?? []).map((entry) => ({
+        type: 'ESTADO' as const,
+        status: entry.toStatus,
+        message: null,
+        createdAt: entry.changedAt,
+      })),
+      ...updates.map((entry) => ({
+        type: 'ACTUALIZACION' as const,
+        status: null,
+        message: entry.message,
+        createdAt: entry.createdAt,
+      })),
+    ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+
     return {
       trackingCode: report.trackingCode,
       createdAt: report.createdAt,
@@ -224,7 +244,8 @@ export class CitizenReportsService {
       status: report.incident?.status ?? 'PENDIENTE',
       validatedPriority: report.incident?.validatedPriority ?? null,
       department: report.incident?.department?.name ?? null,
-      updates: report.incident?.publicUpdates ?? [],
+      updates,
+      timeline,
       lastUpdatedAt: report.incident?.updatedAt ?? report.updatedAt,
     }
   }
