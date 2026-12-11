@@ -62,6 +62,13 @@ Dependencias: `GET /departments` (público), `POST /departments`, `PATCH /depart
 
 Incidencias: `GET /incidents` (búsqueda, estado, prioridad, categoría, dependencia, fechas, paginación), `GET /incidents/:id` (detalle con historial, asignaciones, evidencias y evaluaciones), `POST /incidents`, `PATCH /incidents/:id`, `PATCH /incidents/:id/status`, `PATCH /incidents/:id/priority` (aprobar/modificar con justificación), `PATCH /incidents/:id/assignment` (asignación manual de dependencia y funcionario). Todas protegidas con JWT y permisos RBAC.
 
+## Endpoints Fase 3 · Portal ciudadano
+
+- `POST /citizen-reports` (público, `multipart/form-data`): reporte ciudadano anónimo u opcional con hasta 5 fotografías (JPEG/PNG/WebP, 5 MB). Campos: `title`, `description`, `categoryId`, `latitude`, `longitude`, `address?`, `problemType?`, `perceivedUrgency?` (1–5), `isAnonymous?`, `reporterName?`, `reporterEmail?`, `reporterPhone?`, `photos[]`. Crea el reporte y su incidencia municipal vinculada (`originReport`), sin duplicar datos. Devuelve `trackingCode`, `incidentCode`, `createdAt`.
+- `GET /citizen-reports/track/:trackingCode` (público): consulta pública. Requiere `email` o `phone` cuando el reporte dejó datos de contacto; los reportes anónimos se consultan solo con el código. Nunca devuelve datos personales ni observaciones internas.
+- `GET /geocoding/reverse?lat&lng` (público): dirección aproximada vía proveedor configurable (`GEOCODING_URL`, por defecto Nominatim/OSM).
+- `GET /incidents/:id/evidence/:evidenceId/file` (protegido, `incidents:read`): visualiza una evidencia almacenada de forma privada (nunca servida estáticamente).
+
 ## Próximas fases
 
 `/citizen-reports` (portal público), motor de prioridades, `/map`, `/reports`, `/notifications` (ver `documentation/fases.md`).

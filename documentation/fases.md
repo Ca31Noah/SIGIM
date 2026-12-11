@@ -33,6 +33,14 @@ Pendiente de fases posteriores: carga de evidencias (Fase 3), motor automático 
 
 Formulario público, geolocalización/mapa manual, fotografías, código de seguimiento y confirmación.
 
+## Fase 3 · Portal ciudadano
+
+- [x] Formulario público completo en `/reportar-incidencia` (secciones A–F): categoría administrable, descripción con tipo de problema y urgencia percibida, ubicación con mapa interactivo (GPS opcional + selección manual + geocodificación inversa), fotografías con vista previa y validación, datos de contacto opcionales con opción anónima.
+- [x] Generación de código único de seguimiento (`SIGIM-XXXXXXXX`) y pantalla de confirmación con fecha y código interno.
+- [x] Consulta pública `/consultar-reporte` con código + verificación por contacto cuando exista (nunca expone datos personales ni observaciones internas).
+- [x] Backend: `POST /citizen-reports`, `GET /citizen-reports/track/:code`, almacenamiento privado de evidencias con acceso protegido, geocodificación configurable.
+- [x] Creación automática de la incidencia municipal vinculada al reporte (trazabilidad sin duplicación de datos).
+
 ## Fase 4 · Clasificación y supervisión
 
 Motor de prioridades, alertas, validación humana con historial y asignación manual de dependencias/funcionarios.
