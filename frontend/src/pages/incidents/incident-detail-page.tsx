@@ -30,6 +30,7 @@ import {
 } from '../../services/catalogs.service'
 import { useApiQuery } from '../../hooks/use-api-query'
 import { getApiErrorMessage } from '../../services/api-client'
+import { apiClient } from '../../services/api-client'
 import { useAuth } from '../../contexts/auth-context'
 import { formatDate, formatDateTime } from '../../lib/format'
 import { priorityMeta, statusMeta } from '../../lib/labels'
@@ -122,6 +123,21 @@ export function IncidentDetailPage() {
       toast.error(getApiErrorMessage(error))
     } finally {
       setBusy(null)
+    }
+  }
+
+  const viewEvidence = async (evidenceId: string) => {
+    if (!incident) return
+    try {
+      const response = await apiClient.get(
+        `/incidents/${incident.id}/evidence/${evidenceId}/file`,
+        { responseType: 'blob' },
+      )
+      const url = URL.createObjectURL(response.data as Blob)
+      window.open(url, '_blank', 'noopener')
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
     }
   }
 
@@ -331,11 +347,21 @@ export function IncidentDetailPage() {
                 se habilita en la Fase 3.
               </p>
             ) : (
-              <ul className="mt-2 space-y-1 text-xs text-slate-600">
+              <ul className="mt-2 divide-y divide-slate-100">
                 {incident.evidence.map((item) => (
-                  <li key={item.id}>
-                    {item.originalName} · {Math.round(item.sizeBytes / 1024)} KB ·{' '}
-                    {formatDate(item.createdAt)}
+                  <li key={item.id} className="flex items-center gap-2 py-1.5 text-xs text-slate-600">
+                    <span className="min-w-0 flex-1 truncate">
+                      {item.originalName} · {Math.round(item.sizeBytes / 1024)} KB ·{' '}
+                      {formatDate(item.createdAt)}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7"
+                      onClick={() => viewEvidence(item.id)}
+                    >
+                      Ver
+                    </Button>
                   </li>
                 ))}
               </ul>
