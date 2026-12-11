@@ -1,4 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common'
+import { Throttle } from '@nestjs/throttler'
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { GeocodingService } from './geocoding.service.js'
 import { ReverseGeocodeDto } from './dto/reverse-geocode.dto.js'
@@ -11,6 +12,7 @@ export class GeocodingController {
 
   @Get('reverse')
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Obtener una dirección aproximada para una coordenada',
   })

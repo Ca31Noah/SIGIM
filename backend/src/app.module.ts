@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { APP_GUARD } from '@nestjs/core'
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { PrismaModule } from './database/prisma.module.js'
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js'
 import { PermissionsGuard } from './common/guards/permissions.guard.js'
@@ -14,10 +15,13 @@ import { RolesModule } from './modules/roles/roles.module.js'
 import { IncidentsModule } from './modules/incidents/incidents.module.js'
 import { CitizenReportsModule } from './modules/citizen-reports/citizen-reports.module.js'
 import { GeocodingModule } from './modules/geocoding/geocoding.module.js'
+import { ReportsModule } from './modules/reports/reports.module.js'
+import { SettingsModule } from './modules/settings/settings.module.js'
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     AuthModule,
     HealthModule,
@@ -29,8 +33,11 @@ import { GeocodingModule } from './modules/geocoding/geocoding.module.js'
     IncidentsModule,
     CitizenReportsModule,
     GeocodingModule,
+    ReportsModule,
+    SettingsModule,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common'
+import { Throttle } from '@nestjs/throttler'
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { AuthService } from './auth.service.js'
 import { LoginDto } from './dto/login.dto.js'
@@ -14,6 +15,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Iniciar sesión con correo y contraseña' })
   async login(@Body() dto: LoginDto) {
     return { data: await this.authService.login(dto) }

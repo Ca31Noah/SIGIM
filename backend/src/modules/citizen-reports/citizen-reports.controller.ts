@@ -10,6 +10,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common'
 import { FilesInterceptor } from '@nestjs/platform-express'
+import { Throttle } from '@nestjs/throttler'
 import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { CitizenReportsService } from './citizen-reports.service.js'
 import {
@@ -26,6 +27,7 @@ export class CitizenReportsController {
 
   @Post()
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(FilesInterceptor('photos', 5, evidenceMulterOptions))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
@@ -48,6 +50,7 @@ export class CitizenReportsController {
 
   @Get('track/:trackingCode')
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Consultar el estado público de un reporte por su código',
   })

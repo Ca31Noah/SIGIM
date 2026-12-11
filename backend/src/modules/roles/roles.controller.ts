@@ -1,6 +1,7 @@
-import { Controller, Get } from '@nestjs/common'
+import { Body, Controller, Get, Param, Patch } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { RolesService } from './roles.service.js'
+import { UpdateRolePermissionsDto } from './dto/update-role-permissions.dto.js'
 import { RequirePermissions } from '../../common/decorators/access.decorators.js'
 
 @ApiTags('roles')
@@ -22,6 +23,23 @@ export class RolesController {
         usersCount: role._count.users,
         permissions: role.permissions.map((rp) => rp.permission.code),
       })),
+    }
+  }
+
+  @Patch(':id/permissions')
+  @RequirePermissions('users:manage')
+  @ApiOperation({ summary: 'Actualizar los permisos de un rol' })
+  async updatePermissions(
+    @Param('id') id: string,
+    @Body() dto: UpdateRolePermissionsDto,
+  ) {
+    const role = await this.rolesService.updatePermissions(id, dto.permissions)
+    return {
+      data: {
+        id: role.id,
+        name: role.name,
+        permissions: role.permissions.map((rp) => rp.permission.code),
+      },
     }
   }
 }
