@@ -60,7 +60,16 @@ Categorías: `GET /categories` (público), `POST /categories`, `PATCH /categorie
 
 Dependencias: `GET /departments` (público), `POST /departments`, `PATCH /departments/:id`, `PATCH /departments/:id/status` (`departments:manage`), `GET /departments/:id/officials` (`incidents:assign`).
 
-Incidencias: `GET /incidents` (búsqueda, estado, prioridad, categoría, dependencia, fechas, paginación), `GET /incidents/:id` (detalle con historial, asignaciones, evidencias y evaluaciones), `POST /incidents`, `PATCH /incidents/:id`, `PATCH /incidents/:id/status`, `PATCH /incidents/:id/priority` (aprobar/modificar con justificación), `PATCH /incidents/:id/assignment` (asignación manual de dependencia y funcionario). Todas protegidas con JWT y permisos RBAC.
+Incidencias: `GET /incidents` (búsqueda, estado, prioridad, **validationStatus**, categoría, dependencia, fechas, paginación), `GET /incidents/:id` (detalle con historial, asignaciones, evidencias y evaluaciones de prioridad), `POST /incidents`, `PATCH /incidents/:id`, `PATCH /incidents/:id/status`, `PATCH /incidents/:id/priority` (aprobar/modificar con justificación), `PATCH /incidents/:id/assignment` (asignación manual de dependencia y funcionario), `POST /incidents/:id/assess-priority` (recalcular prioridad sugerida mientras esté pendiente). Todas protegidas con JWT y permisos RBAC.
+
+## Motor de prioridades (Fase 4)
+
+Toda incidencia recibe una evaluación preliminar al crearse (funcionario o reporte ciudadano):
+
+- Puntaje 0–100 = Σ (factor × ponderación) con factores de riesgo, impacto, gravedad, ubicación y urgencia.
+- Umbrales: P1 ≥ 75, P2 ≥ 50, P3 ≥ 25, P4 < 25 (valores iniciales, configurables en `system_settings`).
+- Reglas especiales por palabras clave: escalan como mínimo a P1 y generan notificación `INCIDENCIA_CRITICA`.
+- Nunca es definitiva: un supervisor la aprueba o modifica con justificación; el historial conserva la clasificación original, los factores y los pesos de cada evaluación.
 
 ## Endpoints Fase 3 · Portal ciudadano
 

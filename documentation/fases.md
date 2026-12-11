@@ -43,6 +43,21 @@ Formulario público, geolocalización/mapa manual, fotografías, código de segu
 
 ## Fase 4 · Clasificación y supervisión
 
+- [x] `IncidentPriorityService` determinístico: puntaje 0–100 con ponderaciones configurables (riesgo 35%, impacto 25%, gravedad 20%, ubicación 10%, urgencia 10%) desde `system_settings`, perfiles por categoría y factor de exposición urbana.
+- [x] Clasificación P1–P4 por umbrales configurables (`P1 - CRÍTICA: 75 a 100`, `P2 - ALTA: 50 a 74`, `P3 - MEDIA: 25 a 49`, `P4 - BAJA: 0 a 24`).
+- [x] Reglas especiales de escalamiento configurables (cables caídos, colapso estructural, inundación, alcantarilla abierta): fuerzan P1, generan alerta prioritaria, notifican a supervisores y muestran advertencia con recomendación de servicios de emergencia (911).
+- [x] Evaluación preliminar y conservadora: nunca definitiva; jamás IA como único mecanismo; cada evaluación guarda factores y pesos congelados en `incident_priority_assessments` (auditable).
+- [x] Integrada al alta de incidencias por funcionario y al portal ciudadano (el reporte guarda prioridad preliminar y la incidencia su prioridad sugerida).
+- [x] Recalculo manual auditado (`POST /incidents/:id/assess-priority`) solo mientras la prioridad siga pendiente; tras la validación del supervisor queda bloqueado.
+- [x] Bandeja de pendientes de revisión: filtro por estado de validación en el listado de incidencias.
+- [x] Desglose visual de factores y pesos en el detalle de la incidencia; advertencia de emergencia mostrada al ciudadano en la confirmación.
+- [x] Pruebas unitarias del motor (umbrales, límites 0–100, reglas especiales, normalización de acentos, categoría desconocida).
+- [x] Validación humana con justificación e historial (bandeja, aprobar/modificar) — ya operativa desde la Fase 2 y ahora alimentada por el motor.
+
+Pendiente: centro de notificaciones visual (Fase 5, los registros de notificación ya se generan).
+
+## Fase 5 · Mapas y seguimiento
+
 Motor de prioridades, alertas, validación humana con historial y asignación manual de dependencias/funcionarios.
 
 ## Fase 5 · Mapas y seguimiento
