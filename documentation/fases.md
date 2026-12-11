@@ -1,6 +1,6 @@
 # Fases del proyecto
 
-Estado general: **Fase 5 completada**. Cada fase se implementa, verifica y documenta antes de continuar. Siguiente: Fase 6 · reportes, pruebas y despliegue.
+Estado general: **Fase 6 completada**. Todas las fases del plan están implementadas, verificadas y documentadas.
 
 ## Fase 1 · Fundamentos y diseño — EN CURSO
 
@@ -27,7 +27,7 @@ Notas: no se recibió imagen de referencia; la identidad visual implementada sig
 - [x] CRUD de incidencias: registro con mapa, listado con filtros/paginación, detalle con historial, cambio de estado con observación, validación de prioridad con justificación y asignación manual.
 - [x] Frontend protegido con sesión real (login, cierre de sesión, usuario en topbar).
 
-Pendiente de fases posteriores: carga de evidencias (Fase 3), motor automático de prioridades (Fase 4), notificaciones (Fase 5), administración de permisos por rol desde la UI (Configuración, Fase 6).
+Completado en fases posteriores: carga de evidencias (Fase 3), motor automático de prioridades (Fase 4), notificaciones (Fase 5) y administración de permisos por rol desde la UI (Fase 6).
 
 ## Fase 3 · Portal ciudadano
 
@@ -62,4 +62,10 @@ Pendiente: centro de notificaciones visual (Fase 5, los registros de notificaci�
 
 ## Fase 6 · Reportes y finalización
 
-Estadísticas, exportación PDF/Excel, pruebas funcionales y de seguridad, optimización, documentación y despliegue.
+- [x] Módulo de reportes `GET /reports/summary`: totales por estado/prioridad/categoría/dependencia, evolución mensual con comparación interanual, tiempo promedio y mediana de atención, comparación con el período anterior y filtros (fechas, categoría, dependencia, estado).
+- [x] Exportación oficial `GET /reports/export?format=pdf|xlsx` con el mismo filtro: PDF institucional (pdfkit) y Excel multi-hoja (exceljs), verificados por cabecera y tamaño.
+- [x] Página de reportes en el panel: KPIs, gráficos (evolución, prioridad, categoría, dependencia), detalle mensual y botones de exportación.
+- [x] Configuración del sistema (`GET/PATCH /settings`): pesos, umbrales, centro urbano, reportes anónimos e identidad institucional editables con validación de coherencia; matriz de permisos por rol (`GET /permissions`, `PATCH /roles/:id/permissions`, rol ADMIN protegido).
+- [x] Seguridad: límite de peticiones con `@nestjs/throttler` (global y límites estrictos en login, reporte ciudadano, consulta y geocodificación; 429 verificado).
+- [x] Pruebas: Vitest backend 17/17 (motor de prioridades + validación de configuración) y frontend 10/10 (agrupación del mapa, formato y etiquetas).
+- [x] Documentación y despliegue: `.env.example` de ambos proyectos, guía `documentation/despliegue.md` y README actualizado.

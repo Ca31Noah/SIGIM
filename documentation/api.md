@@ -88,6 +88,14 @@ Toda incidencia recibe una evaluación preliminar al crearse (funcionario o repo
 
 Las notificaciones se generan automáticamente en: nuevo reporte ciudadano, incidencia crítica, prioridad pendiente de validación, prioridad aprobada/modificada, nueva asignación, cambio de estado e incidencia atendida.
 
+## Reportes, configuración y permisos (Fase 6)
+
+- `GET /reports/summary` (protegido, `reports:read`): resumen estadístico. Filtros: `from`, `to`, `categoryId`, `departmentId`, `status`. Devuelve `total`, `resolved`, `pending`, `inProgress`, `rejected`, `averageAttentionHours`, `medianAttentionHours`, `byStatus`, `byPriority`, `byCategory`, `byDepartment`, `byMonth` (con comparación interanual), `comparison` (cuando se envían fechas) y `generatedAt`.
+- `GET /reports/export?format=pdf|xlsx` (protegido, `reports:export`): descarga el reporte general con los mismos filtros. PDF institucional y Excel multi-hoja.
+- `GET /settings` y `PATCH /settings/:key` (protegido, `settings:manage`): parámetros del sistema (`priority_weights`, `priority_thresholds`, `priority_urban_center`, `anonymous_reports_allowed`, `institution`, perfiles y reglas especiales). El backend valida coherencia: ponderaciones entre 0 y 1 que sumen 1, umbrales P1 > P2 > P3, coordenadas numéricas y `anonymous_reports_allowed.allowed` booleano.
+- `GET /permissions` y `PATCH /roles/:id/permissions` (protegido, `users:manage`): matriz de permisos por rol. El rol ADMIN conserva acceso completo y no puede modificarse.
+- Límite de peticiones: 120/min global; 10/min en login y reporte ciudadano; 30/min en consulta pública y geocodificación (HTTP 429 al excederse).
+
 ## Próximas fases
 
-`/reports` (estadísticas y exportación), pruebas funcionales y de seguridad, optimización y preparación de despliegue (ver `documentation/fases.md`).
+Todas las fases del plan están implementadas. Ver `documentation/fases.md` y `documentation/despliegue.md` para la puesta en producción.

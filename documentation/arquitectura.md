@@ -41,7 +41,11 @@ El mapa usa un endpoint ligero (`GET /incidents/map`) que comparte exactamente e
 - JWT + RBAC en Fase 2 (roles: ADMIN, SUPERVISOR, OPERADOR, CONSULTA).
 - `helmet`, CORS restringido por entorno, `ValidationPipe` global con whitelist, filtro centralizado de errores.
 - Evidencias con acceso restringido (nunca públicas) y validación de archivos (Fase 3).
+- Límite de peticiones con `@nestjs/throttler` (global y límites estrictos en endpoints públicos, Fase 6).
 - Sin credenciales en el código: todo por variables de entorno.
+
+### Reportes y configuración
+`ReportsService` calcula agregados con `Prisma.groupBy` y SQL parametrizado (mismo patrón de condiciones que `buildWhere`) y reutiliza el resumen para las exportaciones: PDF institucional con pdfkit y Excel multi-hoja con exceljs. La configuración del motor de prioridades vive en `system_settings` y se valida en el backend antes de persistirse (`validateSettingValue`), de modo que un cliente no pueda dejar el motor en un estado incoherente. Los permisos por rol se administran desde la UI, con el rol ADMIN protegido contra bloqueos accidentales.
 
 ## Notas del entorno de desarrollo
 

@@ -6,8 +6,8 @@ Plataforma para el **GAD Municipal Francisco de Orellana** que permite a la ciud
 
 | Capa | Tecnología |
 | --- | --- |
-| Frontend | React + TypeScript + Vite + Tailwind CSS + shadcn/ui (componentes propios estilo shadcn) + React Router + Recharts + React Hook Form + Zod |
-| Backend | Node.js + NestJS + TypeScript + API REST + JWT/RBAC (Fase 2) + Swagger |
+| Frontend | React + TypeScript + Vite + Tailwind CSS + shadcn/ui (componentes propios estilo shadcn) + React Router + Recharts + React Hook Form + Zod + Leaflet |
+| Backend | Node.js + NestJS + TypeScript + API REST + JWT/RBAC + rate limiting + Swagger |
 | Base de datos | PostgreSQL + PostGIS + Prisma ORM |
 | Mapas | Leaflet + React Leaflet + OpenStreetMap |
 | Infraestructura | Docker (PostGIS), variables de entorno, Git |
@@ -50,9 +50,16 @@ npm install
 npm run dev               # http://localhost:5173 (proxy /api → :3000)
 ```
 
+### 4. Pruebas
+
+```bash
+cd backend && npm test    # Vitest: motor de prioridades y validación de configuración
+cd frontend && npm test   # Vitest: agrupación del mapa, formato y etiquetas
+```
+
 ## Estado por fases
 
-Ver [`documentation/fases.md`](documentation/fases.md). Actualmente en **Fase 1 · Fundamentos y diseño**.
+Ver [`documentation/fases.md`](documentation/fases.md). Las fases 1–6 están implementadas, verificadas y documentadas.
 
 ## Documentación
 
@@ -60,3 +67,4 @@ Ver [`documentation/fases.md`](documentation/fases.md). Actualmente en **Fase 1 
 - [Base de datos](documentation/base-de-datos.md)
 - [API](documentation/api.md)
 - [Fases](documentation/fases.md)
+- [Despliegue](documentation/despliegue.md)
