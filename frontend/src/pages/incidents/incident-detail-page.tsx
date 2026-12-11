@@ -8,16 +8,19 @@ import {
   ImageOff,
   MapPin,
   Pencil,
+  RefreshCw,
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
+  IncidentDetail,
   IncidentStatus,
   Priority,
   PriorityValidationStatus,
 } from '../../types'
 import {
+  assessIncidentPriority,
   assignIncident,
   changeIncidentStatus,
   fetchIncident,
@@ -401,6 +404,29 @@ export function IncidentDetailPage() {
               </p>
             )}
 
+            {incident.priorityAssessments[0] && (
+              <AssessmentBreakdown assessment={incident.priorityAssessments[0]} />
+            )}
+
+            {canValidate &&
+              incident.priorityValidationStatus === 'PENDIENTE' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 w-full"
+                  disabled={busy !== null}
+                  onClick={() =>
+                    run(
+                      'assess',
+                      () => assessIncidentPriority(incident.id),
+                      'Prioridad recalculada y registrada',
+                    )
+                  }
+                >
+                  <RefreshCw /> Recalcular prioridad
+                </Button>
+              )}
+
             {canValidate && incident.priorityValidationStatus === 'PENDIENTE' && incident.suggestedPriority && (
               <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                 <div className="flex gap-2">
@@ -694,4 +720,65 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function Empty({ text }: { text: string }) {
   return <p className="py-6 text-center text-xs text-slate-400">{text}</p>
+}
+
+const factorKeys = [
+  'riskToPeople',
+  'communityImpact',
+  'severity',
+  'locationExposure',
+  'reportedUrgency',
+] as const
+
+const factorLabels: Record<(typeof factorKeys)[number], string> = {
+  riskToPeople: 'Riesgo para las personas',
+  communityImpact: 'Impacto comunitario',
+  severity: 'Gravedad',
+  locationExposure: 'Ubicación y exposición',
+  reportedUrgency: 'Urgencia reportada',
+}
+
+function AssessmentBreakdown({
+  assessment,
+}: {
+  assessment: IncidentDetail['priorityAssessments'][number]
+}) {
+  return (
+    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 p-2.5">
+      <p className="text-[10px] uppercase tracking-wide text-slate-400">
+        Evaluación automática · {formatDateTime(assessment.evaluatedAt)} ·
+        puntaje {assessment.score}
+      </p>
+      <ul className="mt-1.5 space-y-1.5">
+        {factorKeys.map((key) => {
+          const value = assessment.factors[key]
+          const weight = assessment.weightsSnapshot[key] ?? 0
+          return (
+            <li key={key} className="flex items-center gap-2 text-[11px]">
+              <span className="w-40 shrink-0 text-slate-500">
+                {factorLabels[key]}{' '}
+                <span className="text-slate-400">
+                  ({Math.round(weight * 100)}%)
+                </span>
+              </span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                <span
+                  className="block h-full rounded-full bg-brand-600"
+                  style={{ width: `${value}%` }}
+                />
+              </span>
+              <span className="w-7 text-right font-medium text-slate-600">
+                {value}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {assessment.specialRuleTriggered && (
+        <p className="mt-1.5 rounded bg-red-50 px-2 py-1 text-[10px] font-medium text-red-700">
+          Regla especial aplicada: {assessment.specialRuleTriggered}
+        </p>
+      )}
+    </div>
+  )
 }

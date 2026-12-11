@@ -5,6 +5,7 @@ import type {
   IncidentListParams,
   IncidentStatus,
   Priority,
+  PriorityValidationStatus,
 } from '../../types'
 import { fetchIncidents } from '../../services/incidents.service'
 import {
@@ -113,6 +114,22 @@ export function IncidentsPage() {
               {statusMeta[status].label}
             </option>
           ))}
+        </Select>
+        <Select
+          className="w-44"
+          value={filters.validationStatus ?? ''}
+          onChange={(event) =>
+            updateFilter({
+              validationStatus: (event.target.value || undefined) as
+                | PriorityValidationStatus
+                | undefined,
+            })
+          }
+        >
+          <option value="">Validación de prioridad</option>
+          <option value="PENDIENTE">Pendiente</option>
+          <option value="APROBADA">Aprobada</option>
+          <option value="MODIFICADA">Modificada</option>
         </Select>
         <Select
           className="w-36"

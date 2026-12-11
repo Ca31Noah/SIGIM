@@ -6,6 +6,8 @@ export interface CitizenReportResult {
   incidentCode: string
   createdAt: string
   status: string
+  preliminaryPriority?: Priority
+  emergencyWarning?: string | null
 }
 
 export interface TrackedReport {

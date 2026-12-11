@@ -252,6 +252,12 @@ export function ReportIncidentPage() {
               </dd>
             </div>
           </dl>
+          {result.emergencyWarning && (
+            <div className="mx-auto mt-4 max-w-sm rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-[11px] leading-5 text-red-700">
+              <strong className="font-semibold">Advertencia de seguridad:</strong>{' '}
+              {result.emergencyWarning}
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <a
               href="/consultar-reporte"

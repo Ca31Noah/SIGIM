@@ -91,3 +91,8 @@ export async function assignIncident(
   const response = await apiClient.patch(`/incidents/${id}/assignment`, input)
   return response.data
 }
+
+export async function assessIncidentPriority(id: string): Promise<unknown> {
+  const response = await apiClient.post(`/incidents/${id}/assess-priority`)
+  return response.data
+}

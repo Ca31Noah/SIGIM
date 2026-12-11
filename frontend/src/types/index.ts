@@ -197,6 +197,16 @@ export interface IncidentDetail extends Omit<IncidentRow, 'department' | 'assign
     suggestedPriority: Priority
     specialRuleTriggered: string | null
     evaluatedAt: string
+    factors: {
+      riskToPeople: number
+      communityImpact: number
+      severity: number
+      locationExposure: number
+      reportedUrgency: number
+      matchedRules: string[]
+      categoryProfile: string
+    }
+    weightsSnapshot: Record<string, number>
   }>
 }
 
@@ -204,6 +214,7 @@ export interface IncidentListParams {
   search?: string
   status?: IncidentStatus
   priority?: Priority
+  validationStatus?: PriorityValidationStatus
   categoryId?: string
   departmentId?: string
   from?: string
