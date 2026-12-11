@@ -50,6 +50,18 @@ La prioridad considerada es `COALESCE(validatedPriority, suggestedPriority)`.
 
 `GET /departments?active=true` → `{ data: [{ id, name, active }] }`
 
+## Endpoints Fase 2 · Administración
+
+Autenticación (`/auth`): `POST /login` (correo + contraseña → JWT), `GET /profile` (usuario autenticado con permisos).
+
+Usuarios y roles: `GET/POST /users`, `GET/PATCH /users/:id`, `PATCH /users/:id/status`, `GET /roles` (requieren permiso `users:manage`).
+
+Categorías: `GET /categories` (público), `POST /categories`, `PATCH /categories/:id`, `PATCH /categories/:id/status` (`categories:manage`).
+
+Dependencias: `GET /departments` (público), `POST /departments`, `PATCH /departments/:id`, `PATCH /departments/:id/status` (`departments:manage`), `GET /departments/:id/officials` (`incidents:assign`).
+
+Incidencias: `GET /incidents` (búsqueda, estado, prioridad, categoría, dependencia, fechas, paginación), `GET /incidents/:id` (detalle con historial, asignaciones, evidencias y evaluaciones), `POST /incidents`, `PATCH /incidents/:id`, `PATCH /incidents/:id/status`, `PATCH /incidents/:id/priority` (aprobar/modificar con justificación), `PATCH /incidents/:id/assignment` (asignación manual de dependencia y funcionario). Todas protegidas con JWT y permisos RBAC.
+
 ## Próximas fases
 
-`/auth`, `/users`, `/incidents`, `/citizen-reports`, `/priority`, `/assignments`, `/reports`, `/notifications` (ver `documentation/fases.md`).
+`/citizen-reports` (portal público), motor de prioridades, `/map`, `/reports`, `/notifications` (ver `documentation/fases.md`).

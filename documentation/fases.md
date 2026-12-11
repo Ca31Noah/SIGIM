@@ -19,7 +19,15 @@ Notas: no se recibió imagen de referencia; la identidad visual implementada sig
 
 ## Fase 2 · Administración
 
-Autenticación, usuarios, roles/permisos, categorías, dependencias y CRUD de incidencias.
+- [x] Autenticación JWT (login, perfil, guard global, bloqueo de usuarios inactivos).
+- [x] RBAC por permisos (roles ADMIN, SUPERVISOR, OPERADOR, CONSULTA) con guard global.
+- [x] Usuarios: listar, crear, editar, activar/desactivar (UI + API) y consulta de roles.
+- [x] Categorías: CRUD administrativo completo (UI + API).
+- [x] Dependencias: CRUD administrativo completo (UI + API) y funcionarios por dependencia.
+- [x] CRUD de incidencias: registro con mapa, listado con filtros/paginación, detalle con historial, cambio de estado con observación, validación de prioridad con justificación y asignación manual.
+- [x] Frontend protegido con sesión real (login, cierre de sesión, usuario en topbar).
+
+Pendiente de fases posteriores: carga de evidencias (Fase 3), motor automático de prioridades (Fase 4), notificaciones (Fase 5), administración de permisos por rol desde la UI (Configuración, Fase 6).
 
 ## Fase 3 · Portal ciudadano
 
