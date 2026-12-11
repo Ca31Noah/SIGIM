@@ -17,6 +17,7 @@ import {
 import { getApiErrorMessage } from '../../services/api-client'
 import { formatDateTime } from '../../lib/format'
 import { priorityMeta, statusMeta } from '../../lib/labels'
+import { clusterMarkers } from '../../lib/clustering'
 import type {
   Category,
   Department,
@@ -53,35 +54,6 @@ const priorities: Priority[] = ['P1', 'P2', 'P3', 'P4']
 
 function priorityOf(marker: MapMarker): Priority {
   return marker.validatedPriority ?? marker.suggestedPriority ?? 'P4'
-}
-
-interface Cluster {
-  key: string
-  latitude: number
-  longitude: number
-  items: MapMarker[]
-}
-
-/**
- * Agrupación por celdas geográficas: el tamaño de celda se deriva del zoom
- * (≈70 px), así los marcadores cercanos se resumen al alejar el mapa.
- */
-function clusterMarkers(markers: MapMarker[], zoom: number): Cluster[] {
-  const cell = (360 / 2 ** zoom) * (70 / 256)
-  const groups = new Map<string, MapMarker[]>()
-  for (const marker of markers) {
-    const key = `${Math.floor(marker.latitude / cell)}:${Math.floor(marker.longitude / cell)}`
-    const group = groups.get(key)
-    if (group) group.push(marker)
-    else groups.set(key, [marker])
-  }
-  return [...groups.entries()].map(([key, items]) => ({
-    key,
-    latitude: items.reduce((sum, item) => sum + item.latitude, 0) / items.length,
-    longitude:
-      items.reduce((sum, item) => sum + item.longitude, 0) / items.length,
-    items,
-  }))
 }
 
 function MapContent({ markers }: { markers: MapMarker[] }) {
