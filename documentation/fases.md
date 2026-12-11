@@ -1,6 +1,6 @@
 # Fases del proyecto
 
-Estado general: **Fase 1 en curso**. Cada fase se implementa, verifica y documenta antes de continuar.
+Estado general: **Fase 5 completada**. Cada fase se implementa, verifica y documenta antes de continuar. Siguiente: Fase 6 · reportes, pruebas y despliegue.
 
 ## Fase 1 · Fundamentos y diseño — EN CURSO
 
@@ -31,10 +31,6 @@ Pendiente de fases posteriores: carga de evidencias (Fase 3), motor automático 
 
 ## Fase 3 · Portal ciudadano
 
-Formulario público, geolocalización/mapa manual, fotografías, código de seguimiento y confirmación.
-
-## Fase 3 · Portal ciudadano
-
 - [x] Formulario público completo en `/reportar-incidencia` (secciones A–F): categoría administrable, descripción con tipo de problema y urgencia percibida, ubicación con mapa interactivo (GPS opcional + selección manual + geocodificación inversa), fotografías con vista previa y validación, datos de contacto opcionales con opción anónima.
 - [x] Generación de código único de seguimiento (`SIGIM-XXXXXXXX`) y pantalla de confirmación con fecha y código interno.
 - [x] Consulta pública `/consultar-reporte` con código + verificación por contacto cuando exista (nunca expone datos personales ni observaciones internas).
@@ -58,11 +54,11 @@ Pendiente: centro de notificaciones visual (Fase 5, los registros de notificaci�
 
 ## Fase 5 · Mapas y seguimiento
 
-Motor de prioridades, alertas, validación humana con historial y asignación manual de dependencias/funcionarios.
-
-## Fase 5 · Mapas y seguimiento
-
-Mapa general con filtros, seguimiento ciudadano y notificaciones.
+- [x] API `GET /incidents/map`: marcadores geográficos con los mismos filtros del listado (estado, prioridad, categoría, dependencia, fechas, búsqueda), sin paginación y acotado a 2000 resultados.
+- [x] Mapa general en `/admin/mapa` con Leaflet + OpenStreetMap: color por estado, tamaño por prioridad, agrupación por celdas según el zoom, filtros y ventanas emergentes con código, título, categoría, prioridad, estado, dirección, fecha y acceso al detalle.
+- [x] Centro de notificaciones en la barra superior: contador de no leídas, listado con tipos e íconos, marcado individual y masivo como leídas, navegación a la incidencia y refresco periódico.
+- [x] Notificaciones automáticas en eventos: nuevo reporte ciudadano, incidencia crítica, prioridad pendiente, prioridad aprobada/modificada, nueva asignación, cambio de estado e incidencia atendida (preparadas para integrar correo en la Fase 6).
+- [x] Seguimiento ciudadano ampliado: línea de tiempo pública (`ESTADO` + `ACTUALIZACION`) en `/consultar-reporte`, sin datos personales ni observaciones internas.
 
 ## Fase 6 · Reportes y finalización
 

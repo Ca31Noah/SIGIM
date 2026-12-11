@@ -78,6 +78,16 @@ Toda incidencia recibe una evaluación preliminar al crearse (funcionario o repo
 - `GET /geocoding/reverse?lat&lng` (público): dirección aproximada vía proveedor configurable (`GEOCODING_URL`, por defecto Nominatim/OSM).
 - `GET /incidents/:id/evidence/:evidenceId/file` (protegido, `incidents:read`): visualiza una evidencia almacenada de forma privada (nunca servida estáticamente).
 
+## Mapa y notificaciones (Fase 5)
+
+- `GET /incidents/map` (protegido, `incidents:read`): marcadores para el mapa general. Acepta los mismos filtros que `GET /incidents` (`search`, `status`, `priority`, `validationStatus`, `categoryId`, `departmentId`, `from`, `to`) sin paginación y con un máximo de 2000 resultados. Devuelve `{ data: [{ id, code, title, status, suggestedPriority, validatedPriority, address, latitude, longitude, createdAt, category: { name, color }, department: { name } }] }`.
+- `GET /notifications` (autenticado): notificaciones del usuario actual, más recientes primero. Parámetros `page`, `pageSize` (máx. 50) y `onlyUnread=true`. Devuelve `{ data: [...], meta: { total, unreadCount, page, pageSize } }`.
+- `PATCH /notifications/:id/read` (autenticado): marca una notificación propia como leída (404 si pertenece a otro usuario).
+- `PATCH /notifications/read-all` (autenticado): marca todas las notificaciones propias como leídas.
+- `GET /citizen-reports/track/:trackingCode` ahora incluye `timeline`: mezcla cronológica de cambios de estado públicos (`ESTADO`) y actualizaciones públicas (`ACTUALIZACION`), sin observaciones internas ni datos personales.
+
+Las notificaciones se generan automáticamente en: nuevo reporte ciudadano, incidencia crítica, prioridad pendiente de validación, prioridad aprobada/modificada, nueva asignación, cambio de estado e incidencia atendida.
+
 ## Próximas fases
 
-`/citizen-reports` (portal público), motor de prioridades, `/map`, `/reports`, `/notifications` (ver `documentation/fases.md`).
+`/reports` (estadísticas y exportación), pruebas funcionales y de seguridad, optimización y preparación de despliegue (ver `documentation/fases.md`).

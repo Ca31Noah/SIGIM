@@ -33,6 +33,9 @@ En esta versión la asignación de dependencia y funcionario es **siempre manual
 ### PostGIS
 La columna `incidents.location` es `geography(Point, 4326)` con índice GIST. Un trigger de base de datos la mantiene sincronizada desde `latitude`/`longitude`, de modo que Prisma escribe coordenadas simples y PostGIS queda consistente para consultas espaciales.
 
+### Mapa general y notificaciones
+El mapa usa un endpoint ligero (`GET /incidents/map`) que comparte exactamente el mismo `where` del listado (`buildWhere`) para que los filtros del mapa y de la tabla nunca diverjan. La agrupación de marcadores es por celdas geográficas calculadas a partir del zoom (≈70 px por celda), sin dependencias adicionales: los grupos cercanos se resumen y se separan al acercar. Las notificaciones son registros in-app por usuario (`notifications`), creados por el backend en los eventos del ciclo de vida de la incidencia y consultables solo por su destinatario autenticado; la integración por correo queda preparada para la Fase 6.
+
 ### Seguridad
 - Hash de contraseñas con bcryptjs (costo 12).
 - JWT + RBAC en Fase 2 (roles: ADMIN, SUPERVISOR, OPERADOR, CONSULTA).
