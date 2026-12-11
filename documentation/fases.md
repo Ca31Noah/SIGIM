@@ -1,0 +1,38 @@
+# Fases del proyecto
+
+Estado general: **Fase 1 en curso**. Cada fase se implementa, verifica y documenta antes de continuar.
+
+## Fase 1 · Fundamentos y diseño — EN CURSO
+
+- [x] Análisis del proyecto y del entorno (repositorio vacío, Node 24, sin Docker/PostgreSQL locales).
+- [x] Arquitectura definida (monorepo, NestJS modular, Prisma, PostGIS).
+- [x] Frontend configurado (Vite + React + TS + Tailwind v4 + React Router + Recharts).
+- [x] Diseño visual del panel administrativo (sidebar institucional, topbar, tarjetas, tablas, gráficos, responsive).
+- [x] Dashboard con tarjetas, indicadores P1–P4, gráfico mensual, donut por categoría, distribución por prioridad, tabla reciente y filtros.
+- [x] Navegación completa del panel y rutas públicas del portal ciudadano.
+- [x] Backend NestJS configurado (ESM, error handling centralizado, Swagger, healthcheck).
+- [x] Esquema Prisma completo + migración inicial con PostGIS + trigger de geografía.
+- [x] Seed de datos iniciales (roles, permisos, admin, catálogos, configuración).
+- [ ] Base de datos en ejecución + migración aplicada + dashboard verificado end-to-end (requiere PostgreSQL/Docker en la máquina).
+
+Notas: no se recibió imagen de referencia; la identidad visual implementada sigue la descripción del documento maestro (azul institucional oscuro + acento dorado) y es configurable.
+
+## Fase 2 · Administración
+
+Autenticación, usuarios, roles/permisos, categorías, dependencias y CRUD de incidencias.
+
+## Fase 3 · Portal ciudadano
+
+Formulario público, geolocalización/mapa manual, fotografías, código de seguimiento y confirmación.
+
+## Fase 4 · Clasificación y supervisión
+
+Motor de prioridades, alertas, validación humana con historial y asignación manual de dependencias/funcionarios.
+
+## Fase 5 · Mapas y seguimiento
+
+Mapa general con filtros, seguimiento ciudadano y notificaciones.
+
+## Fase 6 · Reportes y finalización
+
+Estadísticas, exportación PDF/Excel, pruebas funcionales y de seguridad, optimización, documentación y despliegue.
