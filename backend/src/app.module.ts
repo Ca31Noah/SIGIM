@@ -12,6 +12,8 @@ import { DepartmentsModule } from './modules/departments/departments.module.js'
 import { UsersModule } from './modules/users/users.module.js'
 import { RolesModule } from './modules/roles/roles.module.js'
 import { IncidentsModule } from './modules/incidents/incidents.module.js'
+import { CitizenReportsModule } from './modules/citizen-reports/citizen-reports.module.js'
+import { GeocodingModule } from './modules/geocoding/geocoding.module.js'
 
 @Module({
   imports: [
@@ -25,6 +27,8 @@ import { IncidentsModule } from './modules/incidents/incidents.module.js'
     UsersModule,
     RolesModule,
     IncidentsModule,
+    CitizenReportsModule,
+    GeocodingModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

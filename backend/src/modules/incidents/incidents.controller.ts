@@ -6,7 +6,11 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common'
+import { createReadStream } from 'node:fs'
+import type { Response } from 'express'
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { IncidentsService } from './incidents.service.js'
 import { CreateIncidentDto } from './dto/create-incident.dto.js'
@@ -37,6 +41,24 @@ export class IncidentsController {
   @ApiOperation({ summary: 'Detalle completo con historial y asignaciones' })
   async findOne(@Param('id') id: string) {
     return { data: await this.incidentsService.findOne(id) }
+  }
+
+  @Get(':id/evidence/:evidenceId/file')
+  @RequirePermissions('incidents:read')
+  @ApiOperation({
+    summary: 'Descargar/visualizar una evidencia (acceso protegido)',
+  })
+  async evidenceFile(
+    @Param('id') id: string,
+    @Param('evidenceId') evidenceId: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const file = await this.incidentsService.getEvidenceFile(id, evidenceId)
+    response.set({
+      'Content-Type': file.mimeType,
+      'Content-Disposition': `inline; filename="${encodeURIComponent(file.originalName)}"`,
+    })
+    return new StreamableFile(createReadStream(file.path))
   }
 
   @Post()

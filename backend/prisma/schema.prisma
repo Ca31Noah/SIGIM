@@ -171,6 +171,7 @@ model IncidentReport {
   latitude          Decimal      @db.Decimal(10, 7)
   longitude         Decimal      @db.Decimal(10, 7)
   address           String?
+  problemType       String?
   perceivedUrgency  Int          @default(1) // 1..5, urgencia reportada por el ciudadano
   isAnonymous       Boolean      @default(false)
   reporterName      String?

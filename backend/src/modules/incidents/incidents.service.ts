@@ -4,7 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { PrismaService } from '../../database/prisma.service.js'
+import { UPLOADS_ROOT } from '../../common/storage/evidence-storage.js'
+import { generateIncidentCode } from '../../common/utils/code-generator.js'
 import type { AuthUser } from '../../common/types/auth-user.js'
 import type { CreateIncidentDto } from './dto/create-incident.dto.js'
 import type { UpdateIncidentDto } from './dto/update-incident.dto.js'
@@ -121,15 +125,6 @@ export class IncidentsService {
         originReport: {
           select: { id: true, trackingCode: true, createdAt: true },
         },
-        evidence: {
-          select: {
-            id: true,
-            originalName: true,
-            mimeType: true,
-            sizeBytes: true,
-            createdAt: true,
-          },
-        },
         priorityAssessments: { orderBy: { evaluatedAt: 'desc' } },
         assignments: {
           orderBy: { assignedAt: 'desc' },
@@ -151,8 +146,20 @@ export class IncidentsService {
       },
     })
     if (!incident) throw new NotFoundException('Incidencia no encontrada')
+    const evidence = await this.prisma.incidentEvidence.findMany({
+      where: { OR: [{ incidentId: id }, { report: { incidentId: id } }] },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        originalName: true,
+        mimeType: true,
+        sizeBytes: true,
+        createdAt: true,
+      },
+    })
     return {
       ...incident,
+      evidence,
       latitude: Number(incident.latitude),
       longitude: Number(incident.longitude),
     }
@@ -167,7 +174,7 @@ export class IncidentsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const code = await this.generateCode(tx)
+      const code = await generateIncidentCode(tx)
       const incident = await tx.incident.create({
         data: {
           code,
@@ -374,16 +381,26 @@ export class IncidentsService {
     })
   }
 
-  private async generateCode(tx: Prisma.TransactionClient): Promise<string> {
-    const year = new Date().getFullYear()
-    const prefix = `INC-${year}-`
-    let next =
-      (await tx.incident.count({ where: { code: { startsWith: prefix } } })) + 1
-    let code = `${prefix}${String(next).padStart(4, '0')}`
-    while (await tx.incident.findUnique({ where: { code } })) {
-      next += 1
-      code = `${prefix}${String(next).padStart(4, '0')}`
+  async getEvidenceFile(incidentId: string, evidenceId: string) {
+    const evidence = await this.prisma.incidentEvidence.findFirst({
+      where: {
+        id: evidenceId,
+        OR: [{ incidentId }, { report: { incidentId } }],
+      },
+    })
+    if (!evidence) throw new NotFoundException('Evidencia no encontrada')
+
+    const absolutePath = path.resolve(UPLOADS_ROOT, evidence.fileKey)
+    if (
+      !absolutePath.startsWith(UPLOADS_ROOT + path.sep) ||
+      !existsSync(absolutePath)
+    ) {
+      throw new NotFoundException('El archivo de la evidencia no está disponible')
     }
-    return code
+    return {
+      path: absolutePath,
+      mimeType: evidence.mimeType,
+      originalName: evidence.originalName,
+    }
   }
 }
