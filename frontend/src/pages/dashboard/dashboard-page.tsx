@@ -9,9 +9,9 @@ import {
 import type { DashboardFilters as Filters } from '../../types'
 import {
   fetchCategories,
-  fetchDashboardSummary,
   fetchDepartments,
-} from '../../services/dashboard.service'
+} from '../../services/catalogs.service'
+import { fetchDashboardSummary } from '../../services/dashboard.service'
 import { useApiQuery } from '../../hooks/use-api-query'
 import { institution } from '../../config/institution'
 import { Card, CardHeader, CardTitle } from '../../components/ui/card'

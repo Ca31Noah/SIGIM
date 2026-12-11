@@ -1,11 +1,5 @@
 import { apiClient } from './api-client'
-import type {
-  ApiEnvelope,
-  Category,
-  DashboardFilters,
-  DashboardSummary,
-  Department,
-} from '../types'
+import type { ApiEnvelope, DashboardFilters, DashboardSummary } from '../types'
 
 export async function fetchDashboardSummary(
   filters: DashboardFilters,
@@ -19,26 +13,6 @@ export async function fetchDashboardSummary(
   const response = await apiClient.get<ApiEnvelope<DashboardSummary>>(
     '/dashboard/summary',
     { params, signal },
-  )
-  return response.data.data
-}
-
-export async function fetchCategories(
-  signal?: AbortSignal,
-): Promise<Category[]> {
-  const response = await apiClient.get<ApiEnvelope<Category[]>>('/categories', {
-    params: { active: true },
-    signal,
-  })
-  return response.data.data
-}
-
-export async function fetchDepartments(
-  signal?: AbortSignal,
-): Promise<Department[]> {
-  const response = await apiClient.get<ApiEnvelope<Department[]>>(
-    '/departments',
-    { params: { active: true }, signal },
   )
   return response.data.data
 }

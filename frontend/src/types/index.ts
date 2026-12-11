@@ -59,6 +59,7 @@ export interface DashboardFilters {
 export interface Category {
   id: string
   name: string
+  description?: string | null
   color: string
   active: boolean
 }
@@ -78,4 +79,135 @@ export interface ApiErrorEnvelope {
   statusCode: number
   message: string | string[]
   error?: string
+}
+
+// ── Fase 2 · Administración ──────────────────────────────────────────────
+
+export interface PaginationMeta {
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
+export interface Role {
+  id: string
+  name: string
+  description: string | null
+  usersCount: number
+  permissions: string[]
+}
+
+export interface UserRow {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  avatarUrl: string | null
+  active: boolean
+  lastLoginAt: string | null
+  createdAt: string
+  role: { id: string; name: string }
+  department: { id: string; name: string } | null
+}
+
+export type PriorityValidationStatus = 'PENDIENTE' | 'APROBADA' | 'MODIFICADA'
+
+export interface IncidentRow {
+  id: string
+  code: string
+  title: string
+  status: IncidentStatus
+  source: 'CIUDADANO' | 'FUNCIONARIO'
+  suggestedPriority: Priority | null
+  validatedPriority: Priority | null
+  priorityValidationStatus: PriorityValidationStatus
+  address: string | null
+  latitude: number
+  longitude: number
+  createdAt: string
+  assignedAt: string | null
+  resolvedAt: string | null
+  category: CategoryRef
+  department: { id: string; name: string } | null
+  assignee: { id: string; fullName: string } | null
+}
+
+export interface IncidentListResponse {
+  data: IncidentRow[]
+  meta: PaginationMeta
+}
+
+export interface UserBrief {
+  id: string
+  fullName: string
+  email: string
+}
+
+export interface AssignmentEntry {
+  id: string
+  active: boolean
+  observations: string | null
+  assignedAt: string
+  department: { id: string; name: string }
+  assignee: { id: string; fullName: string } | null
+  assignedBy: { id: string; fullName: string }
+}
+
+export interface StatusHistoryEntry {
+  id: string
+  fromStatus: IncidentStatus | null
+  toStatus: IncidentStatus
+  observation: string | null
+  changedAt: string
+  changedBy: { id: string; fullName: string } | null
+}
+
+export interface HistoryEntry {
+  id: string
+  action: string
+  changes: unknown
+  createdAt: string
+  actor: { id: string; fullName: string } | null
+}
+
+export interface IncidentDetail extends Omit<IncidentRow, 'department' | 'assignee'> {
+  description: string
+  priorityScore: number | null
+  priorityValidationNotes: string | null
+  validatedAt: string | null
+  validatedBy: UserBrief | null
+  registeredBy: UserBrief | null
+  originReport: { id: string; trackingCode: string; createdAt: string } | null
+  department: { id: string; name: string } | null
+  assignee: UserBrief | null
+  assignments: AssignmentEntry[]
+  statusHistory: StatusHistoryEntry[]
+  history: HistoryEntry[]
+  evidence: Array<{
+    id: string
+    originalName: string
+    mimeType: string
+    sizeBytes: number
+    createdAt: string
+  }>
+  priorityAssessments: Array<{
+    id: string
+    score: number
+    suggestedPriority: Priority
+    specialRuleTriggered: string | null
+    evaluatedAt: string
+  }>
+}
+
+export interface IncidentListParams {
+  search?: string
+  status?: IncidentStatus
+  priority?: Priority
+  categoryId?: string
+  departmentId?: string
+  from?: string
+  to?: string
+  page?: number
+  pageSize?: number
 }

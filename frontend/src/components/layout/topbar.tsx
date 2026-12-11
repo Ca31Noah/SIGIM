@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, ChevronDown, LogOut, Menu, UserRound } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { useAuth } from '../../contexts/auth-context'
 
 interface TopbarProps {
   onOpenMenu: () => void
 }
 
+function initials(fullName: string): string {
+  return fullName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('')
+}
+
 export function Topbar({ onOpenMenu }: TopbarProps) {
+  const { user, logout } = useAuth()
   const [profileOpen, setProfileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -67,7 +78,7 @@ export function Topbar({ onOpenMenu }: TopbarProps) {
               </p>
               <p className="mt-2 text-xs leading-5 text-slate-500">
                 El centro de notificaciones se habilitará con el módulo de
-                notificaciones (Fase 2). No hay notificaciones por mostrar.
+                notificaciones (Fase 5). No hay notificaciones por mostrar.
               </p>
             </div>
           )}
@@ -88,38 +99,33 @@ export function Topbar({ onOpenMenu }: TopbarProps) {
             aria-label="Menú de perfil"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-800 text-xs font-semibold text-white">
-              AD
+              {user ? initials(user.fullName) : '?'}
             </span>
             <span className="hidden text-left leading-tight md:block">
-              <span className="block text-[12px] font-semibold text-slate-800">
-                Administrador
+              <span className="block max-w-40 truncate text-[12px] font-semibold text-slate-800">
+                {user?.fullName ?? 'Sin sesión'}
               </span>
-              <span className="block text-[10px] text-slate-500">
-                Sesión de desarrollo
+              <span className="block text-[10px] capitalize text-slate-500">
+                {user?.role?.toLowerCase() ?? ''}
+                {user?.department ? ` · ${user.department}` : ''}
               </span>
             </span>
             <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 md:block" />
           </button>
           {profileOpen && (
-            <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
               <div className="border-b border-slate-100 px-4 py-3">
-                <p className="text-sm font-semibold text-slate-800">
-                  Administrador
+                <p className="truncate text-sm font-semibold text-slate-800">
+                  {user?.fullName}
                 </p>
-                <p className="text-[11px] text-slate-500">
-                  Gestión de usuarios disponible en Fase 2
+                <p className="truncate text-[11px] text-slate-500">
+                  {user?.email}
                 </p>
               </div>
               <div className="p-1.5">
                 <button
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50"
-                  onClick={() => setProfileOpen(false)}
-                >
-                  <UserRound className="h-4 w-4" /> Mi perfil
-                </button>
-                <button
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                  onClick={() => setProfileOpen(false)}
+                  onClick={logout}
                 >
                   <LogOut className="h-4 w-4" /> Cerrar sesión
                 </button>
