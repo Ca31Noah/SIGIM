@@ -28,4 +28,8 @@ export class CreateUserDto {
   @IsOptional()
   @IsUUID()
   departmentId?: string
+
+  @IsOptional()
+  @IsUUID()
+  barrioId?: string
 }

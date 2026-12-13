@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Building2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { useAuth } from '../../contexts/auth-context'
+import { authStorage } from '../../lib/auth-storage'
 import { getApiErrorMessage } from '../../services/api-client'
 import { institution } from '../../config/institution'
 import { Button } from '../../components/ui/button'
@@ -39,7 +40,10 @@ export function LoginPage() {
     try {
       await login(values.email, values.password)
       const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from.startsWith('/admin') ? from : '/admin', {
+      const stored = authStorage.getUser()
+      const isPresident = stored?.role === 'PRESIDENTE_BARRIO'
+      const home = isPresident ? '/presidente' : '/admin'
+      navigate(from && from.startsWith(home) ? from : home, {
         replace: true,
       })
     } catch (error) {
@@ -82,7 +86,7 @@ export function LoginPage() {
           <div className="mb-8 text-center lg:text-left">
             <h2 className="text-2xl font-bold text-slate-800">Iniciar sesión</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Acceso para funcionarios municipales.
+              Acceso para funcionarios municipales y presidentes de barrio.
             </p>
           </div>
 
@@ -141,15 +145,13 @@ export function LoginPage() {
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="animate-spin" />}
-              Ingresar al panel
+              Ingresar al sistema
             </Button>
           </form>
 
           <p className="mt-6 text-center text-[11px] text-slate-400">
-            ¿Es ciudadano?{' '}
-            <a href="/reportar-incidencia" className="font-medium text-brand-700 hover:underline">
-              Reporta una incidencia aquí
-            </a>
+            Los reportes de incidencias los registran los presidentes de barrio
+            desde su portal.
           </p>
         </div>
       </div>

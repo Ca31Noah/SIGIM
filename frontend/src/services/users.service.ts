@@ -8,6 +8,7 @@ export interface UserInput {
   phone?: string
   roleId: string
   departmentId?: string
+  barrioId?: string
 }
 
 export async function fetchUsers(

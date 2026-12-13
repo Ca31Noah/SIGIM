@@ -3,18 +3,26 @@ import {
   BarChart3,
   Building2,
   ClipboardList,
-  Globe,
   LayoutDashboard,
   Map,
+  MapPinned,
   Settings,
   Tags,
   Users,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { institution } from '../../config/institution'
 import { cn } from '../../lib/utils'
 
-const sections = [
+interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  end?: boolean
+}
+
+const sections: Array<{ title: string; items: NavItem[] }> = [
   {
     title: 'Operación',
     items: [
@@ -31,6 +39,7 @@ const sections = [
     title: 'Administración',
     items: [
       { to: '/admin/categorias', label: 'Categorías', icon: Tags },
+      { to: '/admin/barrios', label: 'Barrios', icon: MapPinned },
       { to: '/admin/dependencias', label: 'Dependencias', icon: Building2 },
       { to: '/admin/usuarios', label: 'Usuarios', icon: Users },
       { to: '/admin/configuracion', label: 'Configuración', icon: Settings },
@@ -113,15 +122,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         <div className="border-t border-white/10 p-3">
-          <NavLink
-            to="/reportar-incidencia"
-            target="_blank"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-brand-100/85 transition-colors hover:bg-white/8 hover:text-white"
-          >
-            <Globe className="h-4 w-4 shrink-0 opacity-90" />
-            Portal ciudadano
-          </NavLink>
-          <p className="px-3 pt-3 text-[10px] leading-4 text-brand-300/70">
+          <p className="px-3 py-2 text-[10px] leading-4 text-brand-300/70">
             {institution.entityName}
           </p>
         </div>

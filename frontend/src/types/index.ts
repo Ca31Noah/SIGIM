@@ -70,6 +70,13 @@ export interface Department {
   active: boolean
 }
 
+export interface Barrio {
+  id: string
+  name: string
+  active: boolean
+  president?: UserBrief | null
+}
+
 export interface ApiEnvelope<T> {
   data: T
   meta?: Record<string, unknown>
@@ -109,6 +116,7 @@ export interface UserRow {
   createdAt: string
   role: { id: string; name: string }
   department: { id: string; name: string } | null
+  barrio: { id: string; name: string } | null
 }
 
 export type PriorityValidationStatus = 'PENDIENTE' | 'APROBADA' | 'MODIFICADA'

@@ -1,7 +1,4 @@
-import { Transform } from 'class-transformer'
 import {
-  IsBoolean,
-  IsEmail,
   IsInt,
   IsLatitude,
   IsLongitude,
@@ -13,9 +10,6 @@ import {
   Min,
   MinLength,
 } from 'class-validator'
-
-const emptyToUndefined = ({ value }: { value: unknown }) =>
-  value === '' ? undefined : value
 
 export class CreateCitizenReportDto {
   @IsString()
@@ -43,7 +37,6 @@ export class CreateCitizenReportDto {
   longitude!: number
 
   @IsOptional()
-  @Transform(emptyToUndefined)
   @IsString()
   @MaxLength(300)
   address?: string
@@ -53,39 +46,4 @@ export class CreateCitizenReportDto {
   @Min(1)
   @Max(5)
   perceivedUrgency?: number
-
-  @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
-  @IsBoolean()
-  isAnonymous?: boolean
-
-  @IsOptional()
-  @Transform(emptyToUndefined)
-  @IsString()
-  @MaxLength(120)
-  reporterName?: string
-
-  @IsOptional()
-  @Transform(emptyToUndefined)
-  @IsEmail()
-  reporterEmail?: string
-
-  @IsOptional()
-  @Transform(emptyToUndefined)
-  @IsString()
-  @MaxLength(30)
-  reporterPhone?: string
-}
-
-export class TrackReportQueryDto {
-  @IsOptional()
-  @Transform(emptyToUndefined)
-  @IsEmail()
-  email?: string
-
-  @IsOptional()
-  @Transform(emptyToUndefined)
-  @IsString()
-  @MaxLength(30)
-  phone?: string
 }

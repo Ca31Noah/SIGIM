@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { UserRow } from '../../types'
 import { fetchUsers, fetchRoles, setUserActive } from '../../services/users.service'
 import { fetchDepartments } from '../../services/catalogs.service'
+import { fetchBarrios } from '../../services/barrios.service'
 import { useApiQuery } from '../../hooks/use-api-query'
 import { getApiErrorMessage } from '../../services/api-client'
 import { formatDateTime } from '../../lib/format'
@@ -41,6 +42,10 @@ export function UsersPage() {
   )
   const departments = useApiQuery(
     useCallback((signal: AbortSignal) => fetchDepartments(signal), []),
+    [],
+  )
+  const barrios = useApiQuery(
+    useCallback((signal: AbortSignal) => fetchBarrios(signal), []),
     [],
   )
 
@@ -148,6 +153,7 @@ export function UsersPage() {
                 <TableHead>Usuario</TableHead>
                 <TableHead>Rol</TableHead>
                 <TableHead className="hidden md:table-cell">Dependencia</TableHead>
+                <TableHead className="hidden md:table-cell">Barrio</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="hidden lg:table-cell">Último acceso</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
@@ -180,6 +186,9 @@ export function UsersPage() {
                   </TableCell>
                   <TableCell className="hidden text-xs text-slate-600 md:table-cell">
                     {user.department?.name ?? '—'}
+                  </TableCell>
+                  <TableCell className="hidden text-xs text-slate-600 md:table-cell">
+                    {user.barrio?.name ?? '—'}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -237,6 +246,7 @@ export function UsersPage() {
         user={editing}
         roles={roles.data ?? []}
         departments={departments.data ?? []}
+        barrios={barrios.data ?? []}
         onSaved={() => users.refetch()}
       />
     </div>

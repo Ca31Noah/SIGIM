@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -11,9 +12,7 @@ import {
   Loader2,
   MapPin,
   Megaphone,
-  ShieldCheck,
   Trash2,
-  UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Category } from '../../types'
@@ -22,10 +21,11 @@ import { useApiQuery } from '../../hooks/use-api-query'
 import { getApiErrorMessage } from '../../services/api-client'
 import {
   reverseGeocode,
-  submitCitizenReport,
+  submitPresidentialReport,
   type CitizenReportResult,
 } from '../../services/citizen.service'
 import { formatDateTime } from '../../lib/format'
+import { useAuth } from '../../contexts/auth-context'
 import { LocationPicker } from '../../components/incidents/location-picker'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
@@ -54,12 +54,6 @@ const reportSchema = z.object({
   address: z.string().max(300).optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  isAnonymous: z.boolean(),
-  reporterName: z.string().max(120).optional(),
-  reporterEmail: z
-    .union([z.string().email('Correo inválido'), z.literal('')])
-    .optional(),
-  reporterPhone: z.string().max(30).optional(),
 })
 
 type ReportForm = z.infer<typeof reportSchema>
@@ -69,7 +63,8 @@ interface PhotoPreview {
   preview: string
 }
 
-export function ReportIncidentPage() {
+export function PresidentReportFormPage() {
+  const { user } = useAuth()
   const [result, setResult] = useState<CitizenReportResult | null>(null)
   const [photos, setPhotos] = useState<PhotoPreview[]>([])
   const [submitting, setSubmitting] = useState(false)
@@ -98,10 +93,6 @@ export function ReportIncidentPage() {
       address: '',
       latitude: DEFAULT_LATITUDE,
       longitude: DEFAULT_LONGITUDE,
-      isAnonymous: false,
-      reporterName: '',
-      reporterEmail: '',
-      reporterPhone: '',
     },
   })
 
@@ -109,7 +100,6 @@ export function ReportIncidentPage() {
   const longitude = watch('longitude')
   const selectedCategory = watch('categoryId')
   const urgency = watch('perceivedUrgency')
-  const isAnonymous = watch('isAnonymous')
 
   const updateLocation = async (lat: number, lng: number) => {
     setValue('latitude', Number(lat.toFixed(6)))
@@ -182,17 +172,11 @@ export function ReportIncidentPage() {
       formData.append('latitude', String(values.latitude))
       formData.append('longitude', String(values.longitude))
       formData.append('perceivedUrgency', String(values.perceivedUrgency))
-      formData.append('isAnonymous', String(values.isAnonymous))
       if (values.problemType) formData.append('problemType', values.problemType)
       if (values.address) formData.append('address', values.address)
-      if (!values.isAnonymous) {
-        if (values.reporterName) formData.append('reporterName', values.reporterName)
-        if (values.reporterEmail) formData.append('reporterEmail', values.reporterEmail)
-        if (values.reporterPhone) formData.append('reporterPhone', values.reporterPhone)
-      }
       photos.forEach((photo) => formData.append('photos', photo.file))
 
-      const created = await submitCitizenReport(formData)
+      const created = await submitPresidentialReport(formData)
       photos.forEach((photo) => URL.revokeObjectURL(photo.preview))
       setPhotos([])
       reset()
@@ -216,7 +200,7 @@ export function ReportIncidentPage() {
             ¡Reporte registrado!
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Gracias por contribuir con tu municipio. Guarda tu código de
+            El reporte fue enviado al municipio. Guarde el código de
             seguimiento:
           </p>
           <div className="mx-auto mt-4 flex max-w-sm items-center justify-center gap-2 rounded-lg border border-dashed border-brand-300 bg-brand-50 px-4 py-3">
@@ -259,20 +243,11 @@ export function ReportIncidentPage() {
             </div>
           )}
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <a
-              href="/consultar-reporte"
-              className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              Consultar estado
-            </a>
-            <Button variant="outline" onClick={() => setResult(null)}>
-              Reportar otra incidencia
-            </Button>
+            <Link to="/presidente">
+              <Button variant="outline">Volver a mis reportes</Button>
+            </Link>
+            <Button onClick={() => setResult(null)}>Reportar otra incidencia</Button>
           </div>
-          <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-            <ShieldCheck className="h-3 w-3" /> Tus datos personales no se
-            publican en la consulta.
-          </p>
         </div>
       </div>
     )
@@ -283,7 +258,11 @@ export function ReportIncidentPage() {
       <div className="text-center">
         <h1 className="text-2xl font-bold text-slate-800">Reportar una incidencia</h1>
         <p className="mt-1 text-sm text-slate-500">
-          No necesitas crear una cuenta. Los campos de contacto son opcionales.
+          Reporte como presidente del barrio{' '}
+          <span className="font-semibold text-brand-800">
+            {user?.barrio?.name ?? '(sin barrio asignado)'}
+          </span>
+          .
         </p>
       </div>
 
@@ -453,48 +432,14 @@ export function ReportIncidentPage() {
         </div>
       </Section>
 
-      <Section letter="E" title="Datos del ciudadano" icon={UserRound}>
-        <div className="space-y-3">
-          <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
-            <input type="checkbox" className="mt-0.5 accent-brand-800" {...register('isAnonymous')} />
-            <span>
-              <span className="font-medium text-slate-700">Deseo reportar de forma anónima</span>
-              <span className="mt-0.5 block text-[11px] text-slate-500">
-                No se guardarán datos de contacto. Podrás seguir tu reporte solo con el código.
-              </span>
-            </span>
-          </label>
-          {!isAnonymous && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Nombre (opcional)" htmlFor="reporterName" error={errors.reporterName?.message}>
-                <Input id="reporterName" {...register('reporterName')} />
-              </FormField>
-              <FormField label="Teléfono (opcional)" htmlFor="reporterPhone" error={errors.reporterPhone?.message}>
-                <Input id="reporterPhone" {...register('reporterPhone')} />
-              </FormField>
-              <div className="sm:col-span-2">
-                <FormField
-                  label="Correo electrónico (opcional)"
-                  htmlFor="reporterEmail"
-                  hint="Si lo indicas, podrás consultar tu reporte con el código + correo."
-                  error={errors.reporterEmail?.message}
-                >
-                  <Input id="reporterEmail" type="email" {...register('reporterEmail')} />
-                </FormField>
-              </div>
-            </div>
-          )}
-        </div>
-      </Section>
-
       <div className="flex flex-col items-center gap-2 pb-6">
         <Button type="submit" size="lg" className="w-full max-w-sm" disabled={submitting}>
           {submitting && <Loader2 className="animate-spin" />}
           Enviar reporte
         </Button>
         <p className="max-w-sm text-center text-[11px] leading-4 text-slate-400">
-          Al enviar aceptas que el municipio procese la información para atender
-          la incidencia reportada.
+          El reporte queda registrado a nombre del presidente del barrio y se
+          procesa para atender la incidencia reportada.
         </p>
       </div>
     </form>

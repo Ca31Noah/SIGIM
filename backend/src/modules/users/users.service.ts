@@ -22,6 +22,7 @@ const publicUserSelect = {
   createdAt: true,
   role: { select: { id: true, name: true } },
   department: { select: { id: true, name: true } },
+  barrio: { select: { id: true, name: true } },
 } satisfies Prisma.UserSelect
 
 @Injectable()
@@ -77,6 +78,11 @@ export class UsersService {
         throw new BadRequestException('La dependencia indicada no existe')
       }
     }
+    await this.validateBarrioAssignment(
+      role.name,
+      dto.barrioId,
+      undefined,
+    )
 
     const passwordHash = await bcrypt.hash(dto.password, 12)
     return this.prisma.user.create({
@@ -87,13 +93,64 @@ export class UsersService {
         phone: dto.phone,
         roleId: dto.roleId,
         departmentId: dto.departmentId,
+        barrioId: dto.barrioId,
       },
       select: publicUserSelect,
     })
   }
 
+  /**
+   * A president must belong to a barrio, and a barrio can only have one
+   * active president at a time. Other roles cannot hold a barrio.
+   */
+  private async validateBarrioAssignment(
+    roleName: string,
+    barrioId: string | undefined,
+    currentUserId: string | undefined,
+  ) {
+    if (roleName !== 'PRESIDENTE_BARRIO') {
+      if (barrioId) {
+        throw new BadRequestException(
+          'Solo un presidente de barrio puede tener un barrio asignado',
+        )
+      }
+      return
+    }
+    if (!barrioId) {
+      throw new BadRequestException(
+        'Un presidente de barrio debe tener un barrio asignado',
+      )
+    }
+    const barrio = await this.prisma.barrio.findUnique({
+      where: { id: barrioId },
+    })
+    if (!barrio) {
+      throw new BadRequestException('El barrio indicado no existe')
+    }
+    if (!barrio.active) {
+      throw new BadRequestException('El barrio indicado está inactivo')
+    }
+    const otherPresident = await this.prisma.user.findFirst({
+      where: {
+        barrioId,
+        active: true,
+        role: { name: 'PRESIDENTE_BARRIO' },
+        ...(currentUserId ? { id: { not: currentUserId } } : {}),
+      },
+    })
+    if (otherPresident) {
+      throw new ConflictException(
+        'Ese barrio ya tiene un presidente activo asignado',
+      )
+    }
+  }
+
   async update(id: string, dto: UpdateUserDto) {
-    await this.findOne(id)
+    const current = await this.prisma.user.findUnique({
+      where: { id },
+      include: { role: true },
+    })
+    if (!current) throw new NotFoundException('Usuario no encontrado')
     if (dto.email) {
       const email = dto.email.toLowerCase()
       const existing = await this.prisma.user.findUnique({ where: { email } })
@@ -101,11 +158,13 @@ export class UsersService {
         throw new ConflictException('Ya existe un usuario con ese correo')
       }
     }
+    let roleName = current.role.name
     if (dto.roleId) {
       const role = await this.prisma.role.findUnique({
         where: { id: dto.roleId },
       })
       if (!role) throw new BadRequestException('El rol indicado no existe')
+      roleName = role.name
     }
     if (dto.departmentId) {
       const department = await this.prisma.department.findUnique({
@@ -115,6 +174,9 @@ export class UsersService {
         throw new BadRequestException('La dependencia indicada no existe')
       }
     }
+    const barrioId =
+      dto.barrioId !== undefined ? dto.barrioId : current.barrioId ?? undefined
+    await this.validateBarrioAssignment(roleName, barrioId, id)
 
     return this.prisma.user.update({
       where: { id },
@@ -124,6 +186,9 @@ export class UsersService {
         ...(dto.phone !== undefined ? { phone: dto.phone || null } : {}),
         ...(dto.roleId ? { roleId: dto.roleId } : {}),
         ...(dto.departmentId ? { departmentId: dto.departmentId } : {}),
+        ...(roleName === 'PRESIDENTE_BARRIO'
+          ? { barrioId: dto.barrioId ?? current.barrioId }
+          : { barrioId: null }),
         ...(dto.password
           ? { passwordHash: await bcrypt.hash(dto.password, 12) }
           : {}),

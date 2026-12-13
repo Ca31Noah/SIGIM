@@ -7,6 +7,7 @@ export interface StoredUser {
   fullName: string
   role: string
   department: string | null
+  barrio: { id: string; name: string } | null
 }
 
 export const authStorage = {

@@ -25,6 +25,9 @@ const permissions = [
   ['reports:export', 'Exportar reportes'],
   ['categories:manage', 'Administrar categorías'],
   ['departments:manage', 'Administrar dependencias'],
+  ['barrios:manage', 'Administrar barrios y su presidente'],
+  ['presidential-reports:create', 'Crear reportes como presidente de barrio'],
+  ['presidential-reports:read', 'Consultar los reportes de su barrio'],
   ['users:manage', 'Administrar usuarios y roles'],
   ['settings:manage', 'Administrar configuración del sistema'],
 ] as const
@@ -42,6 +45,10 @@ const rolePermissions: Record<string, string[]> = {
   ],
   OPERADOR: ['dashboard:read', 'incidents:read', 'incidents:update-status'],
   CONSULTA: ['dashboard:read', 'incidents:read', 'reports:read'],
+  PRESIDENTE_BARRIO: [
+    'presidential-reports:create',
+    'presidential-reports:read',
+  ],
 }
 
 const roles = [
@@ -49,6 +56,7 @@ const roles = [
   ['SUPERVISOR', 'Supervisor: valida prioridades y asigna'],
   ['OPERADOR', 'Operador/Funcionario: atiende incidencias asignadas'],
   ['CONSULTA', 'Consulta: acceso de solo lectura'],
+  ['PRESIDENTE_BARRIO', 'Presidente de barrio: reporta y consulta su barrio'],
 ] as const
 
 const categories = [

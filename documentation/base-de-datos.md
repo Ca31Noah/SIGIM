@@ -6,11 +6,12 @@ PostgreSQL + PostGIS, modelada con Prisma (`backend/prisma/schema.prisma`). Migr
 
 | Tabla | Propósito |
 | --- | --- |
-| `roles`, `permissions`, `role_permissions` | RBAC configurable (ADMIN, SUPERVISOR, OPERADOR, CONSULTA) |
-| `users` | Funcionarios con rol y dependencia |
+| `roles`, `permissions`, `role_permissions` | RBAC configurable (ADMIN, SUPERVISOR, OPERADOR, CONSULTA, PRESIDENTE_BARRIO) |
+| `users` | Funcionarios con rol, dependencia y barrio (presidentes) |
+| `barrios` | Catálogo de barrios (nombre único, estado) administrado por el ADMIN |
 | `categories` | Catálogo de categorías de incidencia (color/icono/estado) |
 | `departments` | Dependencias municipales |
-| `incident_reports` | Reportes ciudadanos (`trackingCode` único, datos de contacto opcionales) |
+| `incident_reports` | Reportes de presidentes de barrio (`trackingCode` único, barrio y reportante) |
 | `incidents` | Caso municipal (código único, prioridades, estado, dependencia, responsable) |
 | `incident_assignments` | Asignaciones manuales (dependencia, funcionario, autor, fecha) |
 | `incident_evidence` | Fotografías/documentos ligados a un reporte o incidencia |

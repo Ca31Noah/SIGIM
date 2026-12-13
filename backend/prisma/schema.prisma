@@ -101,10 +101,14 @@ model User {
   role         Role        @relation(fields: [roleId], references: [id])
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
+  barrioId     String?
+  barrio       Barrio?     @relation(fields: [barrioId], references: [id])
   active       Boolean     @default(true)
   lastLoginAt  DateTime?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+
+  filedReports IncidentReport[] @relation("ReportReporter")
 
   validatedIncidents Incident[]         @relation("PriorityValidator")
   assignedIncidents  Incident[]         @relation("IncidentAssignee")
@@ -118,7 +122,20 @@ model User {
 
   @@index([roleId])
   @@index([departmentId])
+  @@index([barrioId])
   @@map("users")
+}
+
+model Barrio {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  active    Boolean  @default(true)
+  users     User[]
+  reports   IncidentReport[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("barrios")
 }
 
 // ─────────────────────────────────────────────
@@ -180,6 +197,10 @@ model IncidentReport {
   status            ReportStatus @default(RECIBIDO)
   preliminaryScore  Int?
   preliminaryPriority Priority?
+  barrioId          String?
+  barrio            Barrio?      @relation(fields: [barrioId], references: [id])
+  reportedById      String?
+  reportedBy        User?        @relation("ReportReporter", fields: [reportedById], references: [id])
   incidentId        String?      @unique
   incident          Incident?    @relation(fields: [incidentId], references: [id])
   evidence          IncidentEvidence[]
@@ -189,6 +210,7 @@ model IncidentReport {
   @@index([status])
   @@index([createdAt])
   @@index([categoryId])
+  @@index([barrioId])
   @@map("incident_reports")
 }
 

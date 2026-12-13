@@ -71,10 +71,15 @@ Toda incidencia recibe una evaluación preliminar al crearse (funcionario o repo
 - Reglas especiales por palabras clave: escalan como mínimo a P1 y generan notificación `INCIDENCIA_CRITICA`.
 - Nunca es definitiva: un supervisor la aprueba o modifica con justificación; el historial conserva la clasificación original, los factores y los pesos de cada evaluación.
 
-## Endpoints Fase 3 · Portal ciudadano
+## Endpoints · Portal presidencial de barrios
 
-- `POST /citizen-reports` (público, `multipart/form-data`): reporte ciudadano anónimo u opcional con hasta 5 fotografías (JPEG/PNG/WebP, 5 MB). Campos: `title`, `description`, `categoryId`, `latitude`, `longitude`, `address?`, `problemType?`, `perceivedUrgency?` (1–5), `isAnonymous?`, `reporterName?`, `reporterEmail?`, `reporterPhone?`, `photos[]`. Crea el reporte y su incidencia municipal vinculada (`originReport`), sin duplicar datos. Devuelve `trackingCode`, `incidentCode`, `createdAt`.
-- `GET /citizen-reports/track/:trackingCode` (público): consulta pública. Requiere `email` o `phone` cuando el reporte dejó datos de contacto; los reportes anónimos se consultan solo con el código. Nunca devuelve datos personales ni observaciones internas.
+El portal ciudadano público fue reemplazado por un portal autenticado para presidentes de barrio (`PRESIDENTE_BARRIO`), cada uno asignado a un barrio:
+
+- `POST /citizen-reports` (protegido, `presidential-reports:create`, `multipart/form-data`): reporte del presidente autenticado con hasta 5 fotografías (JPEG/PNG/WebP, 5 MB). Campos: `title`, `description`, `categoryId`, `latitude`, `longitude`, `address?`, `problemType?`, `perceivedUrgency?` (1–5), `photos[]`. El barrio y los datos del reportante se toman de la cuenta del presidente (nunca son anónimos). Crea el reporte y su incidencia municipal vinculada (`originReport`). Devuelve `trackingCode`, `incidentCode`, `createdAt`.
+- `GET /citizen-reports/mine` (protegido, `presidential-reports:read`): reportes del barrio del presidente autenticado con estado de la incidencia vinculada, prioridad validada y dependencia responsable. Nunca devuelve reportes de otros barrios.
+- `GET /barrios` (protegido, `barrios:manage`): catálogo de barrios con el presidente activo asignado.
+- `POST /barrios`, `PATCH /barrios/:id`, `PATCH /barrios/:id/status` (protegido, `barrios:manage`): alta, edición y activación/desactivación de barrios.
+- La asignación presidente↔barrio se hace en `POST/PATCH /users` (`barrioId`): un presidente requiere barrio y un barrio admite un solo presidente activo.
 - `GET /geocoding/reverse?lat&lng` (público): dirección aproximada vía proveedor configurable (`GEOCODING_URL`, por defecto Nominatim/OSM).
 - `GET /incidents/:id/evidence/:evidenceId/file` (protegido, `incidents:read`): visualiza una evidencia almacenada de forma privada (nunca servida estáticamente).
 
@@ -84,7 +89,6 @@ Toda incidencia recibe una evaluación preliminar al crearse (funcionario o repo
 - `GET /notifications` (autenticado): notificaciones del usuario actual, más recientes primero. Parámetros `page`, `pageSize` (máx. 50) y `onlyUnread=true`. Devuelve `{ data: [...], meta: { total, unreadCount, page, pageSize } }`.
 - `PATCH /notifications/:id/read` (autenticado): marca una notificación propia como leída (404 si pertenece a otro usuario).
 - `PATCH /notifications/read-all` (autenticado): marca todas las notificaciones propias como leídas.
-- `GET /citizen-reports/track/:trackingCode` ahora incluye `timeline`: mezcla cronológica de cambios de estado públicos (`ESTADO`) y actualizaciones públicas (`ACTUALIZACION`), sin observaciones internas ni datos personales.
 
 Las notificaciones se generan automáticamente en: nuevo reporte ciudadano, incidencia crítica, prioridad pendiente de validación, prioridad aprobada/modificada, nueva asignación, cambio de estado e incidencia atendida.
 

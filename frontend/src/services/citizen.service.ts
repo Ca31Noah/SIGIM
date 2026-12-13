@@ -1,5 +1,5 @@
 import { apiClient } from './api-client'
-import type { ApiEnvelope, Priority } from '../types'
+import type { ApiEnvelope, IncidentStatus, Priority } from '../types'
 
 export interface CitizenReportResult {
   trackingCode: string
@@ -10,26 +10,30 @@ export interface CitizenReportResult {
   emergencyWarning?: string | null
 }
 
-export interface TrackedReport {
+export interface MyBarrioReport {
+  id: string
   trackingCode: string
-  createdAt: string
   title: string
-  description: string
-  category: string
+  address: string | null
   status: string
-  validatedPriority: Priority | null
-  department: string | null
-  updates: Array<{ message: string; createdAt: string }>
-  timeline: Array<{
-    type: 'ESTADO' | 'ACTUALIZACION'
-    status: string | null
-    message: string | null
-    createdAt: string
-  }>
-  lastUpdatedAt: string
+  preliminaryPriority: Priority | null
+  createdAt: string
+  category: { name: string; color: string }
+  incident: {
+    code: string
+    status: IncidentStatus
+    validatedPriority: Priority | null
+    department: { name: string } | null
+    resolvedAt: string | null
+  } | null
 }
 
-export async function submitCitizenReport(
+export interface MyBarrioReports {
+  barrio: { id: string; name: string }
+  reports: MyBarrioReport[]
+}
+
+export async function submitPresidentialReport(
   formData: FormData,
 ): Promise<CitizenReportResult> {
   const response = await apiClient.post<ApiEnvelope<CitizenReportResult>>(
@@ -39,14 +43,12 @@ export async function submitCitizenReport(
   return response.data.data
 }
 
-export async function trackReport(
-  trackingCode: string,
-  email?: string,
-  phone?: string,
-): Promise<TrackedReport> {
-  const response = await apiClient.get<ApiEnvelope<TrackedReport>>(
-    `/citizen-reports/track/${encodeURIComponent(trackingCode.trim().toUpperCase())}`,
-    { params: { email: email || undefined, phone: phone || undefined } },
+export async function fetchMyBarrioReports(
+  signal?: AbortSignal,
+): Promise<MyBarrioReports> {
+  const response = await apiClient.get<ApiEnvelope<MyBarrioReports>>(
+    '/citizen-reports/mine',
+    { signal },
   )
   return response.data.data
 }

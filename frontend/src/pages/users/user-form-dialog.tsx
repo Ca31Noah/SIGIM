@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import type { Role, UserRow } from '../../types'
+import type { Barrio, Role, UserRow } from '../../types'
 import type { DepartmentRow } from '../../services/catalogs.service'
 import {
   createUser,
@@ -24,6 +24,7 @@ const baseSchema = {
   phone: z.string().max(30, 'Máximo 30 caracteres').optional(),
   roleId: z.string().min(1, 'Seleccione un rol'),
   departmentId: z.string().optional(),
+  barrioId: z.string().optional(),
 }
 
 const createSchema = z.object({
@@ -50,6 +51,7 @@ interface UserFormDialogProps {
   user: UserRow | null
   roles: Role[]
   departments: DepartmentRow[]
+  barrios: Barrio[]
   onSaved: () => void
 }
 
@@ -59,6 +61,7 @@ export function UserFormDialog({
   user,
   roles,
   departments,
+  barrios,
   onSaved,
 }: UserFormDialogProps) {
   const isEdit = Boolean(user)
@@ -68,6 +71,7 @@ export function UserFormDialog({
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<UserForm>({
     resolver: zodResolver(isEdit ? editSchema : createSchema),
@@ -78,8 +82,14 @@ export function UserFormDialog({
       phone: '',
       roleId: '',
       departmentId: '',
+      barrioId: '',
     },
   })
+
+  const selectedRoleId = watch('roleId')
+  const isPresidentRole =
+    roles.find((role) => role.id === selectedRoleId)?.name ===
+    'PRESIDENTE_BARRIO'
 
   useEffect(() => {
     if (!open) return
@@ -92,6 +102,7 @@ export function UserFormDialog({
             phone: user.phone ?? '',
             roleId: user.role.id,
             departmentId: user.department?.id ?? '',
+            barrioId: user.barrio?.id ?? '',
           }
         : {
             fullName: '',
@@ -100,6 +111,7 @@ export function UserFormDialog({
             phone: '',
             roleId: '',
             departmentId: '',
+            barrioId: '',
           },
     )
   }, [open, user, reset])
@@ -113,6 +125,7 @@ export function UserFormDialog({
         phone: values.phone || undefined,
         roleId: values.roleId,
         departmentId: values.departmentId || undefined,
+        barrioId: isPresidentRole ? values.barrioId || undefined : undefined,
         ...(values.password ? { password: values.password } : {}),
       }
       if (user) {
@@ -195,6 +208,30 @@ export function UserFormDialog({
             </Select>
           </FormField>
         </div>
+        {isPresidentRole && (
+          <div className="sm:col-span-2">
+            <FormField
+              label="Barrio a presidir"
+              htmlFor="barrioId"
+              error={errors.barrioId?.message}
+              hint="Un barrio solo puede tener un presidente activo."
+            >
+              <Select id="barrioId" {...register('barrioId')}>
+                <option value="">Seleccione el barrio…</option>
+                {barrios
+                  .filter((barrio) => barrio.active)
+                  .map((barrio) => (
+                    <option key={barrio.id} value={barrio.id}>
+                      {barrio.name}
+                      {barrio.president && barrio.president.id !== user?.id
+                        ? ` (presidente: ${barrio.president.fullName})`
+                        : ''}
+                    </option>
+                  ))}
+              </Select>
+            </FormField>
+          </div>
+        )}
       </form>
     </Dialog>
   )

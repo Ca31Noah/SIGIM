@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common'
 import path from 'node:path'
 import { PrismaService } from '../../database/prisma.service.js'
 import {
@@ -25,14 +25,6 @@ export class CitizenReportsService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  private async isAnonymousAllowed(): Promise<boolean> {
-    const setting = await this.prisma.systemSetting.findUnique({
-      where: { key: 'anonymous_reports_allowed' },
-    })
-    const value = setting?.value as { allowed?: boolean } | undefined
-    return value?.allowed ?? true
-  }
-
   private async generateTrackingCode(): Promise<string> {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const code = randomTrackingCode()
@@ -44,19 +36,53 @@ export class CitizenReportsService {
     throw new Error('No se pudo generar un código de seguimiento único')
   }
 
-  async create(dto: CreateCitizenReportDto, files: UploadedEvidence[]) {
+  /** Barrio of the president filing the report; it must exist and be active. */
+  private async requirePresidentBarrio(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        barrioId: true,
+        barrio: { select: { id: true, name: true, active: true } },
+        role: { select: { name: true } },
+      },
+    })
+    if (!user) {
+      throw new BadRequestException('El usuario no existe')
+    }
+    if (user.role.name !== 'PRESIDENTE_BARRIO') {
+      throw new ForbiddenException(
+        'Solo los presidentes de barrio pueden registrar y consultar reportes de barrio',
+      )
+    }
+    if (!user.barrioId || !user.barrio) {
+      throw new BadRequestException(
+        'No tiene un barrio asignado. Contacte al administrador.',
+      )
+    }
+    if (!user.barrio.active) {
+      throw new BadRequestException(
+        'El barrio asignado está inactivo. Contacte al administrador.',
+      )
+    }
+    return user
+  }
+
+  async create(
+    dto: CreateCitizenReportDto,
+    files: UploadedEvidence[],
+    userId: string,
+  ) {
+    const president = await this.requirePresidentBarrio(userId)
+
     const category = await this.prisma.category.findUnique({
       where: { id: dto.categoryId },
     })
     if (!category || !category.active) {
       throw new BadRequestException('La categoría no existe o está inactiva')
-    }
-
-    const isAnonymous = dto.isAnonymous ?? false
-    if (isAnonymous && !(await this.isAnonymousAllowed())) {
-      throw new BadRequestException(
-        'La política municipal no permite reportes anónimos',
-      )
     }
 
     const trackingCode = await this.generateTrackingCode()
@@ -83,12 +109,14 @@ export class CitizenReportsService {
           longitude: dto.longitude,
           address: dto.address,
           perceivedUrgency: dto.perceivedUrgency ?? 1,
-          isAnonymous,
+          isAnonymous: false,
+          reporterName: president.fullName,
+          reporterEmail: president.email.toLowerCase(),
+          reporterPhone: president.phone,
+          barrioId: president.barrioId,
+          reportedById: president.id,
           preliminaryScore: outcome.score,
           preliminaryPriority: outcome.suggestedPriority,
-          reporterName: isAnonymous ? null : dto.reporterName,
-          reporterEmail: isAnonymous ? null : dto.reporterEmail?.toLowerCase(),
-          reporterPhone: isAnonymous ? null : dto.reporterPhone,
         },
       })
 
@@ -132,7 +160,11 @@ export class CitizenReportsService {
         data: {
           incidentId: incident.id,
           action: 'CREAR_DESDE_REPORTE',
-          changes: { trackingCode },
+          changes: {
+            trackingCode,
+            barrio: president.barrio?.name,
+            reportedBy: president.fullName,
+          },
         },
       })
 
@@ -149,14 +181,14 @@ export class CitizenReportsService {
 
     await this.notifications.notifyRoles(['ADMIN', 'SUPERVISOR'], {
       type: 'NUEVO_REPORTE_CIUDADANO',
-      title: 'Nuevo reporte ciudadano',
-      message: `Se recibió el reporte ${result.trackingCode} (${result.incidentCode}) y requiere revisión.`,
+      title: 'Nuevo reporte de presidente de barrio',
+      message: `Se recibió el reporte ${result.trackingCode} (${result.incidentCode}) del barrio ${president.barrio?.name} y requiere revisión.`,
       incidentId: result.incidentId,
     })
     if (outcome.suggestedPriority === 'P1') {
       await this.notifications.notifyRoles(['ADMIN', 'SUPERVISOR'], {
         type: 'INCIDENCIA_CRITICA',
-        title: 'Reporte ciudadano crítico',
+        title: 'Reporte de barrio crítico',
         message: `El reporte ${result.trackingCode} fue clasificado como P1 - CRÍTICA${
           outcome.specialRuleTriggered
             ? ` (${outcome.specialRuleTriggered})`
@@ -170,83 +202,35 @@ export class CitizenReportsService {
     return publicResult
   }
 
-  private verifyContact(
-    report: { reporterEmail: string | null; reporterPhone: string | null },
-    email?: string,
-    phone?: string,
-  ): boolean {
-    if (report.reporterEmail) {
-      return email?.toLowerCase() === report.reporterEmail.toLowerCase()
-    }
-    if (report.reporterPhone) {
-      const expected = report.reporterPhone.replace(/\D/g, '')
-      const provided = (phone ?? '').replace(/\D/g, '')
-      return (
-        provided === expected ||
-        (provided.length >= 4 && expected.endsWith(provided.slice(-4)))
-      )
-    }
-    // Reporte anónimo: el código único es el mecanismo disponible.
-    return true
-  }
-
-  async track(trackingCode: string, email?: string, phone?: string) {
-    const report = await this.prisma.incidentReport.findUnique({
-      where: { trackingCode: trackingCode.trim().toUpperCase() },
-      include: {
-        category: { select: { name: true } },
+  /** Reports filed for the president's own barrio, with their incident state. */
+  async findMine(userId: string) {
+    const president = await this.requirePresidentBarrio(userId)
+    const reports = await this.prisma.incidentReport.findMany({
+      where: { barrioId: president.barrioId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        trackingCode: true,
+        title: true,
+        address: true,
+        status: true,
+        preliminaryPriority: true,
+        createdAt: true,
+        category: { select: { name: true, color: true } },
         incident: {
-          include: {
+          select: {
+            code: true,
+            status: true,
+            validatedPriority: true,
             department: { select: { name: true } },
-            publicUpdates: {
-              where: { published: true },
-              orderBy: { createdAt: 'asc' },
-              select: { message: true, createdAt: true },
-            },
-            statusHistory: {
-              orderBy: { changedAt: 'asc' },
-              select: { toStatus: true, changedAt: true },
-            },
+            resolvedAt: true,
           },
         },
       },
     })
-
-    const notFound = new NotFoundException(
-      'No se encontró un reporte con esos datos. Verifique el código y los datos de contacto.',
-    )
-    if (!report || !this.verifyContact(report, email, phone)) {
-      throw notFound
-    }
-
-    const updates = report.incident?.publicUpdates ?? []
-    const timeline = [
-      ...(report.incident?.statusHistory ?? []).map((entry) => ({
-        type: 'ESTADO' as const,
-        status: entry.toStatus,
-        message: null,
-        createdAt: entry.changedAt,
-      })),
-      ...updates.map((entry) => ({
-        type: 'ACTUALIZACION' as const,
-        status: null,
-        message: entry.message,
-        createdAt: entry.createdAt,
-      })),
-    ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-
     return {
-      trackingCode: report.trackingCode,
-      createdAt: report.createdAt,
-      title: report.title,
-      description: report.description,
-      category: report.category.name,
-      status: report.incident?.status ?? 'PENDIENTE',
-      validatedPriority: report.incident?.validatedPriority ?? null,
-      department: report.incident?.department?.name ?? null,
-      updates,
-      timeline,
-      lastUpdatedAt: report.incident?.updatedAt ?? report.updatedAt,
+      barrio: { id: president.barrio!.id, name: president.barrio!.name },
+      reports,
     }
   }
 }

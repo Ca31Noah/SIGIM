@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth/auth.module.js'
 import { HealthModule } from './modules/health/health.module.js'
 import { DashboardModule } from './modules/dashboard/dashboard.module.js'
 import { CategoriesModule } from './modules/categories/categories.module.js'
+import { BarriosModule } from './modules/barrios/barrios.module.js'
 import { DepartmentsModule } from './modules/departments/departments.module.js'
 import { UsersModule } from './modules/users/users.module.js'
 import { RolesModule } from './modules/roles/roles.module.js'
@@ -27,6 +28,7 @@ import { SettingsModule } from './modules/settings/settings.module.js'
     HealthModule,
     DashboardModule,
     CategoriesModule,
+    BarriosModule,
     DepartmentsModule,
     UsersModule,
     RolesModule,
