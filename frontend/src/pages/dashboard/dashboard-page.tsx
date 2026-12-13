@@ -102,12 +102,12 @@ export function DashboardPage() {
 
           <PriorityCards counts={data?.byPriority ?? null} />
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <div className="xl:col-span-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="lg:col-span-2">
               {data ? (
                 <MonthlyTrendChart data={data.monthly} />
               ) : (
-                <Card className="h-full">
+                <Card>
                   <div className="p-5">
                     <Skeleton className="h-4 w-40" />
                     <Skeleton className="mt-4 h-56 w-full" />
@@ -115,10 +115,16 @@ export function DashboardPage() {
                 </Card>
               )}
             </div>
-            <div className="space-y-4">
-              {data ? <CategoryDonut data={data.byCategory} /> : <Skeleton className="h-72 w-full rounded-xl" />}
-              {data ? <PriorityDistribution counts={data.byPriority} /> : <Skeleton className="h-56 w-full rounded-xl" />}
-            </div>
+            {data ? (
+              <CategoryDonut data={data.byCategory} />
+            ) : (
+              <Skeleton className="h-72 w-full rounded-xl" />
+            )}
+            {data ? (
+              <PriorityDistribution counts={data.byPriority} />
+            ) : (
+              <Skeleton className="h-56 w-full rounded-xl" />
+            )}
           </div>
 
           <Card>

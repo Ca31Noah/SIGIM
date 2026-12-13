@@ -55,4 +55,45 @@ export function validateSettingValue(key: string, value: unknown): void {
       }
     }
   }
+  if (key === 'priority_category_profiles') {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      throw new BadRequestException('Los perfiles deben ser un objeto por categoría')
+    }
+    for (const [name, profile] of Object.entries(record)) {
+      const fields = (profile ?? {}) as Record<string, unknown>
+      for (const field of ['riskToPeople', 'communityImpact', 'severity']) {
+        const score = Number(fields[field])
+        if (!Number.isFinite(score) || score < 0 || score > 100) {
+          throw new BadRequestException(
+            `El perfil '${name}' debe tener '${field}' entre 0 y 100`,
+          )
+        }
+      }
+    }
+  }
+  if (key === 'priority_special_rules') {
+    if (!Array.isArray(value) || value.length === 0) {
+      throw new BadRequestException('Debe incluir al menos una regla especial')
+    }
+    for (const rule of value as Array<Record<string, unknown>>) {
+      if (typeof rule.id !== 'string' || !rule.id.trim()) {
+        throw new BadRequestException('Cada regla necesita un identificador')
+      }
+      if (typeof rule.label !== 'string' || !rule.label.trim()) {
+        throw new BadRequestException(
+          `La regla '${rule.id}' necesita una etiqueta`,
+        )
+      }
+      if (!Array.isArray(rule.keywords) || rule.keywords.length === 0) {
+        throw new BadRequestException(
+          `La regla '${rule.id}' necesita al menos una palabra clave`,
+        )
+      }
+      if (typeof rule.warning !== 'string' || !rule.warning.trim()) {
+        throw new BadRequestException(
+          `La regla '${rule.id}' necesita una advertencia`,
+        )
+      }
+    }
+  }
 }

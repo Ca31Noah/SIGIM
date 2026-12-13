@@ -13,7 +13,7 @@ export function PriorityDistribution({
   const total = counts ? order.reduce((sum, key) => sum + counts[key], 0) : 0
 
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <CardTitle>Distribución por prioridad</CardTitle>
         <CardDescription>P1 crítica · P2 alta · P3 media · P4 baja</CardDescription>

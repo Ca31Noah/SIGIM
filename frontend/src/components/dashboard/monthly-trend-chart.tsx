@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui
 
 export function MonthlyTrendChart({ data }: { data: MonthlyPoint[] }) {
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <CardTitle>Incidencias por mes</CardTitle>
         <CardDescription>

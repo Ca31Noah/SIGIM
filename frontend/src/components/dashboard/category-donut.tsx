@@ -9,7 +9,7 @@ export function CategoryDonut({ data }: { data: CategorySlice[] }) {
   const total = data.reduce((sum, slice) => sum + slice.count, 0)
 
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <CardTitle>Incidencias por categoría</CardTitle>
         <CardDescription>Distribución porcentual del total</CardDescription>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Loader2, Save, Settings as SettingsIcon, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApiQuery } from '../../hooks/use-api-query'
@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from '../../components/ui/card'
 import { Input } from '../../components/ui/input'
+import { Textarea } from '../../components/ui/textarea'
 
 interface FieldDef {
   key: string
@@ -38,6 +39,23 @@ const SETTING_TITLES: Record<string, string> = {
   institution: 'Identidad institucional',
   priority_category_profiles: 'Perfiles por categoría',
   priority_special_rules: 'Reglas especiales de escalamiento',
+}
+
+const MODULE_LABELS: Record<string, string> = {
+  dashboard: 'Dashboard',
+  incidents: 'Incidencias',
+  reports: 'Reportes',
+  categories: 'Categorías',
+  departments: 'Dependencias',
+  users: 'Usuarios y roles',
+  settings: 'Configuración',
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  ADMIN: 'Administrador',
+  SUPERVISOR: 'Supervisor',
+  OPERADOR: 'Operador',
+  CONSULTA: 'Consulta',
 }
 
 const SETTING_FIELDS: Record<string, FieldDef[]> = {
@@ -186,6 +204,268 @@ function ObjectSettingEditor({
   )
 }
 
+const PROFILE_FIELDS = [
+  { key: 'riskToPeople', label: 'Riesgo' },
+  { key: 'communityImpact', label: 'Impacto' },
+  { key: 'severity', label: 'Gravedad' },
+] as const
+
+function CategoryProfilesEditor({
+  setting,
+  onSaved,
+}: {
+  setting: SystemSetting
+  onSaved: () => void
+}) {
+  const buildDraft = useCallback(() => {
+    const record = (setting.value ?? {}) as Record<
+      string,
+      Record<string, unknown>
+    >
+    return Object.fromEntries(
+      Object.entries(record).map(([name, profile]) => [
+        name,
+        Object.fromEntries(
+          PROFILE_FIELDS.map((field) => [
+            field.key,
+            String(Number(profile?.[field.key] ?? 0)),
+          ]),
+        ),
+      ]),
+    ) as Record<string, Record<string, string>>
+  }, [setting])
+
+  const [draft, setDraft] = useState(buildDraft)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => setDraft(buildDraft()), [buildDraft])
+
+  async function save() {
+    const value: Record<string, Record<string, number>> = {}
+    for (const [name, fields] of Object.entries(draft)) {
+      value[name] = {}
+      for (const field of PROFILE_FIELDS) {
+        const parsed = Number(fields[field.key])
+        if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+          toast.error(`"${name}": ${field.label} debe estar entre 0 y 100`)
+          return
+        }
+        value[name][field.key] = parsed
+      }
+    }
+    setSaving(true)
+    try {
+      await updateSetting(setting.key, value)
+      toast.success('Perfiles por categoría actualizados')
+      onSaved()
+    } catch {
+      toast.error('No se pudieron guardar los perfiles')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-400">
+              <th className="py-1.5 pr-3 font-medium">Categoría</th>
+              {PROFILE_FIELDS.map((field) => (
+                <th
+                  key={field.key}
+                  className="px-1 py-1.5 text-center font-medium"
+                >
+                  {field.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(draft).map(([name, fields]) => (
+              <tr
+                key={name}
+                className="border-b border-slate-100 last:border-0"
+              >
+                <td className="py-1.5 pr-3 text-slate-600">{name}</td>
+                {PROFILE_FIELDS.map((field) => (
+                  <td key={field.key} className="px-1 py-1.5 text-center">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      className="mx-auto h-8 w-20 text-center"
+                      value={fields[field.key]}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          [name]: {
+                            ...current[name],
+                            [field.key]: event.target.value,
+                          },
+                        }))
+                      }
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Button size="sm" disabled={saving} onClick={() => void save()}>
+        {saving ? <Loader2 className="animate-spin" /> : <Save />} Guardar
+        perfiles
+      </Button>
+    </div>
+  )
+}
+
+interface SpecialRuleValue {
+  id: string
+  label: string
+  keywords: string[]
+  warning: string
+}
+
+interface RuleDraft {
+  id: string
+  label: string
+  keywords: string
+  warning: string
+}
+
+function SpecialRulesEditor({
+  setting,
+  onSaved,
+}: {
+  setting: SystemSetting
+  onSaved: () => void
+}) {
+  const buildDraft = useCallback((): RuleDraft[] => {
+    const rules = Array.isArray(setting.value)
+      ? (setting.value as unknown as SpecialRuleValue[])
+      : []
+    return rules.map((rule) => ({
+      id: rule.id,
+      label: rule.label,
+      keywords: (rule.keywords ?? []).join(', '),
+      warning: rule.warning,
+    }))
+  }, [setting])
+
+  const [drafts, setDrafts] = useState<RuleDraft[]>(buildDraft)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => setDrafts(buildDraft()), [buildDraft])
+
+  async function save() {
+    for (const rule of drafts) {
+      const keywords = rule.keywords
+        .split(',')
+        .map((keyword) => keyword.trim())
+        .filter(Boolean)
+      if (!rule.label.trim() || keywords.length === 0 || !rule.warning.trim()) {
+        toast.error(
+          `Completá etiqueta, palabras clave y advertencia en "${rule.label || 'regla sin nombre'}"`,
+        )
+        return
+      }
+    }
+    const value = drafts.map((rule) => ({
+      id: rule.id,
+      label: rule.label.trim(),
+      keywords: rule.keywords
+        .split(',')
+        .map((keyword) => keyword.trim())
+        .filter(Boolean),
+      warning: rule.warning.trim(),
+    }))
+    setSaving(true)
+    try {
+      await updateSetting(setting.key, value)
+      toast.success('Reglas especiales actualizadas')
+      onSaved()
+    } catch {
+      toast.error('No se pudieron guardar las reglas')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function updateRule(id: string, patch: Partial<RuleDraft>) {
+    setDrafts((current) =>
+      current.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)),
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {drafts.map((rule) => {
+        const keywords = rule.keywords
+          .split(',')
+          .map((keyword) => keyword.trim())
+          .filter(Boolean)
+        return (
+          <div
+            key={rule.id}
+            className="rounded-lg border border-slate-200 p-3"
+          >
+            <div className="flex items-center gap-2">
+              <Input
+                className="h-8 max-w-64 text-xs font-medium"
+                value={rule.label}
+                onChange={(event) =>
+                  updateRule(rule.id, { label: event.target.value })
+                }
+                aria-label="Etiqueta de la regla"
+              />
+            </div>
+            <label className="mt-2 block text-[11px] text-slate-500">
+              Palabras clave (separadas por coma)
+              <Input
+                className="mt-1 h-8 text-xs"
+                value={rule.keywords}
+                onChange={(event) =>
+                  updateRule(rule.id, { keywords: event.target.value })
+                }
+              />
+            </label>
+            {keywords.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {keywords.map((keyword) => (
+                  <span
+                    key={keyword}
+                    className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500"
+                  >
+                    {keyword}
+                  </span>
+                ))}
+              </div>
+            )}
+            <label className="mt-2 block text-[11px] text-slate-500">
+              Advertencia mostrada al ciudadano
+              <Textarea
+                className="mt-1 text-xs"
+                rows={2}
+                value={rule.warning}
+                onChange={(event) =>
+                  updateRule(rule.id, { warning: event.target.value })
+                }
+              />
+            </label>
+          </div>
+        )
+      })}
+      <Button size="sm" disabled={saving} onClick={() => void save()}>
+        {saving ? <Loader2 className="animate-spin" /> : <Save />} Guardar
+        reglas
+      </Button>
+    </div>
+  )
+}
+
 function SettingCard({
   setting,
   onSaved,
@@ -198,15 +478,18 @@ function SettingCard({
     <Card className={fields ? '' : 'md:col-span-2'}>
       <CardHeader>
         <CardTitle className="text-sm">
-          {SETTING_TITLES[setting.key] ?? setting.key}
+          {SETTING_TITLES[setting.key] ?? 'Parámetro del sistema'}
         </CardTitle>
         <CardDescription>
-          {setting.description ?? 'Parámetro del sistema'} ·{' '}
-          <code className="text-[10px] text-slate-400">{setting.key}</code>
+          {setting.description ?? 'Parámetro del sistema'}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {fields ? (
+        {setting.key === 'priority_category_profiles' ? (
+          <CategoryProfilesEditor setting={setting} onSaved={onSaved} />
+        ) : setting.key === 'priority_special_rules' ? (
+          <SpecialRulesEditor setting={setting} onSaved={onSaved} />
+        ) : fields ? (
           <ObjectSettingEditor
             setting={setting}
             fields={fields}
@@ -284,6 +567,14 @@ function PermissionsMatrix({
     }
   }
 
+  const groups = new Map<string, PermissionInfo[]>()
+  for (const permission of permissions) {
+    const prefix = permission.code.split(':')[0]
+    const list = groups.get(prefix) ?? []
+    list.push(permission)
+    groups.set(prefix, list)
+  }
+
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto">
@@ -293,7 +584,7 @@ function PermissionsMatrix({
               <th className="py-2 pr-3 font-medium">Permiso</th>
               {roles.map((role) => (
                 <th key={role.id} className="px-2 py-2 text-center font-medium">
-                  {role.name}
+                  {ROLE_LABELS[role.name] ?? role.name}
                   <span className="block text-[9px] font-normal normal-case text-slate-400">
                     {role.usersCount} usuario(s)
                   </span>
@@ -302,36 +593,45 @@ function PermissionsMatrix({
             </tr>
           </thead>
           <tbody>
-            {permissions.map((permission) => (
-              <tr
-                key={permission.code}
-                className="border-b border-slate-100 last:border-0"
-              >
-                <td className="py-1.5 pr-3">
-                  <p className="font-mono text-[10px] font-medium text-slate-700">
-                    {permission.code}
-                  </p>
-                  <p className="text-[10px] text-slate-400">
-                    {permission.description}
-                  </p>
-                </td>
-                {roles.map((role) => {
-                  const checked =
-                    role.name === 'ADMIN' ||
-                    (drafts[role.id] ?? []).includes(permission.code)
-                  return (
-                    <td key={role.id} className="px-2 py-1.5 text-center">
-                      <input
-                        type="checkbox"
-                        className="h-3.5 w-3.5 accent-brand-700 disabled:opacity-40"
-                        checked={checked}
-                        disabled={role.name === 'ADMIN'}
-                        onChange={() => toggle(role.id, permission.code)}
-                      />
+            {[...groups.entries()].map(([prefix, items]) => (
+              <Fragment key={prefix}>
+                <tr>
+                  <td
+                    colSpan={roles.length + 1}
+                    className="bg-slate-50/80 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400"
+                  >
+                    {MODULE_LABELS[prefix] ?? prefix}
+                  </td>
+                </tr>
+                {items.map((permission) => (
+                  <tr
+                    key={permission.code}
+                    className="border-b border-slate-100 last:border-0"
+                  >
+                    <td className="py-1.5 pr-3">
+                      <p className="text-[11px] font-medium text-slate-700">
+                        {permission.description ?? 'Permiso del sistema'}
+                      </p>
                     </td>
-                  )
-                })}
-              </tr>
+                    {roles.map((role) => {
+                      const checked =
+                        role.name === 'ADMIN' ||
+                        (drafts[role.id] ?? []).includes(permission.code)
+                      return (
+                        <td key={role.id} className="px-2 py-1.5 text-center">
+                          <input
+                            type="checkbox"
+                            className="h-3.5 w-3.5 accent-brand-700 disabled:opacity-40"
+                            checked={checked}
+                            disabled={role.name === 'ADMIN'}
+                            onChange={() => toggle(role.id, permission.code)}
+                          />
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>
