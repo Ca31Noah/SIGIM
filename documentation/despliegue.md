@@ -71,7 +71,8 @@ location /api/ {
 
 - Cambiar `JWT_SECRET`, credenciales de PostgreSQL y la contraseña del usuario administrador inicial.
 - Publicar solo por HTTPS; restringir Swagger (`/docs`) en el proxy si no es público.
-- Límite de peticiones activo en la API (120/min global; 10/min en login y reporte ciudadano; 30/min en consulta y geocodificación).
+- Límite de peticiones activo en la API (120/min global; 10/min en login y reporte del presidente de barrio; 30/min en geocodificación).
 - Evidencias y datos personales nunca se sirven estáticamente: quedan en `UPLOAD_DIR` y se acceden por endpoint con JWT.
+- `UPLOAD_DIR` debe vivir en un volumen persistente (y respaldarse): si el contenedor/proceso se recrea sin volumen, se pierden las fotografías.
 - Respaldos: `pg_dump` de la base + copia de `UPLOAD_DIR`.
-- Verificación posterior al despliegue: `GET /api/v1/health` y una consulta pública de seguimiento.
+- Verificación posterior al despliegue: `GET /api/v1/health`, inicio de sesión de un usuario y carga de un reporte de prueba desde el portal del presidente.
