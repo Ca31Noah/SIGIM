@@ -12,6 +12,9 @@ import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 const withDemo = process.argv.includes('--demo')
+const demoCount = Number(
+  process.argv.find((arg) => arg.startsWith('--count='))?.split('=')[1] ?? 36,
+)
 
 const permissions = [
   ['dashboard:read', 'Ver el dashboard'],
@@ -300,13 +303,15 @@ const demoStreets = [
   'Calle Bolívar, centro histórico',
 ]
 
-async function seedDemo() {
-  const existing = await prisma.incident.count()
-  if (existing > 0) {
-    console.log('ℹ Ya existen incidencias; no se generan datos demo.')
+async function seedDemo(count: number) {
+  const existingDemo = await prisma.incident.count({
+    where: { code: { endsWith: '-DEMO' } },
+  })
+  if (existingDemo >= count) {
+    console.log(`ℹ Ya existen ${existingDemo} incidencias demo; no se generan más.`)
     return
   }
-  const random = createRandom(20261211)
+  const random = createRandom(20261211 + existingDemo)
   const allCategories = await prisma.category.findMany()
   const allDepartments = await prisma.department.findMany()
   const admin = await prisma.user.findFirstOrThrow()
@@ -314,8 +319,7 @@ async function seedDemo() {
   const statuses = ['PENDIENTE', 'EN_PROCESO', 'ATENDIDA', 'RECHAZADA'] as const
 
   const now = Date.now()
-  const total = 36
-  for (let index = 0; index < total; index += 1) {
+  for (let index = existingDemo; index < count; index += 1) {
     const category = allCategories[Math.floor(random() * allCategories.length)]
     const titles = demoProblems[category.name] ?? demoProblems.Otros
     const title = titles[Math.floor(random() * titles.length)]
@@ -365,13 +369,13 @@ async function seedDemo() {
       },
     })
   }
-  console.log(`✔ ${total} incidencias demo creadas (marcadas con -DEMO).`)
+  console.log(`✔ ${count - existingDemo} incidencias demo creadas (marcadas con -DEMO).`)
 }
 
 async function main() {
   await seedCatalogs()
   await seedAdmin()
-  if (withDemo) await seedDemo()
+  if (withDemo) await seedDemo(demoCount)
   console.log('✔ Seed completado.')
 }
 
