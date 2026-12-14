@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { institution } from '../../config/institution'
 import { cn } from '../../lib/utils'
+import { InstitutionalLogo } from '../brand/institutional-logo'
 
 interface NavItem {
   to: string
@@ -68,20 +69,15 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-brand-950 shadow-sm">
-            <Building2 className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-wide text-white">
-              {institution.systemName}
-            </p>
-            <p className="truncate text-[10px] uppercase tracking-wider text-brand-200">
-              {institution.entityShortName} · Incidencias
+        <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <InstitutionalLogo className="h-9 max-w-full" />
+            <p className="mt-1.5 truncate text-[10px] uppercase tracking-wider text-brand-200">
+              {institution.systemName} · Incidencias
             </p>
           </div>
           <button
-            className="ml-auto rounded-md p-1 text-brand-200 hover:bg-white/10 hover:text-white lg:hidden"
+            className="rounded-md p-1 text-brand-200 hover:bg-white/10 hover:text-white lg:hidden"
             onClick={onClose}
             aria-label="Cerrar menú"
           >

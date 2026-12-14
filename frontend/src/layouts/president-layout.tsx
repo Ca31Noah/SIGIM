@@ -1,8 +1,9 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Building2, ClipboardList, LogOut, PlusCircle } from 'lucide-react'
+import { ClipboardList, LogOut, PlusCircle } from 'lucide-react'
 import { useAuth } from '../contexts/auth-context'
 import { institution } from '../config/institution'
 import { cn } from '../lib/utils'
+import { InstitutionalLogo } from '../components/brand/institutional-logo'
 import { Button } from '../components/ui/button'
 
 const navItems = [
@@ -19,9 +20,7 @@ export function PresidentLayout() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link to="/presidente" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-900 text-accent-400">
-              <Building2 className="h-5 w-5" />
-            </div>
+            <InstitutionalLogo onLight className="h-7" />
             <div className="leading-tight">
               <p className="text-sm font-bold text-brand-900">
                 {institution.systemName}
