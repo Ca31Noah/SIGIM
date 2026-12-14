@@ -37,3 +37,7 @@ backend/test-results/
 
 # Gentle AI local artifacts
 .atl/
+
+# Local-only docs and ODD task logs
+odd/
+documentation/
